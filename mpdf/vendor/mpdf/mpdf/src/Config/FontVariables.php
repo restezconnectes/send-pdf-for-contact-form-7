@@ -25,14 +25,14 @@ class FontVariables
 			// only works using subsets (otherwise would add very large file)
 			// More than 1 font can be specified but each will add to the processing time of the script
 
-			'backupSubsFont' => ['dejavusanscondensed', 'freesans', 'ipamp', 'sun-exta'],
+			'backupSubsFont' => ['dejavusanscondensed', 'freesans', 'sun-exta'],
 
 			// Optionally set a font (name as defined below in 'fontdata') to use for CJK characters
 			// in Plane 2 Unicode (> U+20000) when using useSubstitutions.
 			// Use a font like hannomb or sun-extb if available
 			// only works using subsets (otherwise would add very large file)
 
-			'backupSIPFont' => ['ipagp', 'sun-extb'],
+			'backupSIPFont' => 'sun-extb',
 
 			/*
 			  This array defines translations from font-family in CSS or HTML
@@ -198,7 +198,7 @@ class FontVariables
 					'useOTL' => 0xFF,
 				],
 				"eeyekunicode" => [/* Meetei Mayek */
-					'R' => "Eeyek.ttf",
+					'R' => "Eeyek-Regular.ttf",
 				],
 				"lannaalif" => [/* Tai Tham */
 					'R' => "lannaalif-v1-03.ttf",
@@ -206,9 +206,6 @@ class FontVariables
 				],
 				"daibannasilbook" => [/* New Tai Lue */
 					'R' => "DBSILBR.ttf",
-				],
-				"times-new-roman-cyr" => [
-					'R' => "times-new-roman-cyr.ttf",
 				],
 				"garuda" => [/* Thai */
 					'R' => "Garuda.ttf",
@@ -279,22 +276,6 @@ class FontVariables
 					'useKashida' => 75,
 				],
 				/* CJK fonts */
-				'ipamp' => [/* Japanese */
-					'R' => "ipamp.ttf",
-					'sip-ext' => 'ipagp',
-				],
-				'ipagp' => [
-					'R' => "ipagp.ttf",
-					'sip-ext' => 'ipagp',
-				],
-				'ipam' => [
-					'R' => "ipam.ttf",
-					'sip-ext' => 'ipagp',
-				],
-				'ipag' => [
-					'R' => "ipag.ttf",
-					'sip-ext' => 'ipagp',
-				],
 				"sun-exta" => [
 					'R' => "Sun-ExtA.ttf",
 					'sip-ext' => 'sun-extb', /* SIP=Plane2 Unicode (extension B) */
@@ -305,73 +286,6 @@ class FontVariables
 				"unbatang" => [/* Korean */
 					'R' => "UnBatang_0613.ttf",
 				],
-				/* FONT AWESOME */
-				"fontawesome" => [
-					'R' => "fontawesome-webfont.ttf",
-				],
-				"fontawesome-solid" => [
-					'R' => "fa-solid-900.ttf",
-				],
-				"fontawesome-brands" => [
-					'R' => 'fa-brands-400.ttf',
-				],
-				"fontawesome-regular" => [
-					'R' => "fa-regular-400.ttf",
-				],
-				/* FONT DASHICONS */
-				"dashicons" => [
-					'R' => "dashicons.ttf",
-					'B' => "dashicons.ttf",
-					'I' => "dashicons.ttf",
-					'BI' => "dashicons.ttf",
-				],
-				/* OTHER FONTS */
-				"ubuntu" => [
-					'R' => "Ubuntu.ttf",
-					'B' => "Ubuntu-Bold.ttf",
-					'I' => "Ubuntu-Italic.ttf",
-					'BI' => "Ubuntu-BoldItalic.ttf",
-				],
-				"ubuntu-light" => [
-					'R' => "Ubuntu-Light.ttf",
-					'I' => "Ubuntu-LightItalic.ttf",
-				],
-				"ubuntu-medium" => [
-					'R' => "Ubuntu-Medium.ttf",
-					'I' => "Ubuntu-MediumItalic.ttf",
-				],
-				"kolkerbrush-regular" => [
-					'R' => "KolkerBrush-Regular.ttf",
-				],
-				"roboto" => [
-					'R' => "Roboto-Regular.ttf",
-					'B' => "Roboto-Bold.ttf",
-					'I' => "Roboto-Italic.ttf",
-					'BI' => "Roboto-BoldItalic.ttf",
-				],
-				"lato" => [
-					'R' => "Lato-Regular.ttf",
-					'B' => "Lato-Bold.ttf",
-					'I' => "Lato-Italic.ttf",
-					'BI' => "Lato-BoldItalic.ttf",
-				],
-				"poppins" => [
-					'R' => "Poppins-Regular.ttf",
-					'B' => "Poppins-Bold.ttf",
-					'I' => "Poppins-Italic.ttf",
-					'BI' => "Poppins-BoldItalic.ttf",
-				],
-				"montserrat" => [
-					'R' => "Montserrat-Regular.ttf",
-					'B' => "Montserrat-Bold.ttf",
-					'I' => "Montserrat-Italic.ttf",
-					'BI' => "Montserrat-BoldItalic.ttf",
-				],
-				'islandmoments-regular' => [
-					'R' => "IslandMoments-Regular.ttf",
-				],
-				
-				
 			],
 
 			// Add fonts to this array if they contain characters in the SIP or SMP Unicode planes

@@ -415,9 +415,9 @@ class LanguageToFont implements \Mpdf\Language\LanguageToFontInterface
 				break;
 			case 'ja':
 			case 'jpn': // Japanese HIRAGANA KATAKANA
-				$unifont = 'ipamp';
+				$unifont = 'sun-exta';
 				if ($adobeCJK) {
-					$unifont = 'ipamp,ipagp,sjis';
+					$unifont = 'sjis';
 				}
 				break;
 			case 'ii':

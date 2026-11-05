@@ -130,8 +130,6 @@ class cf7_sendpdf {
         }
     }
 
-
-
     function wpcf7pdf_js_action() {
 
         global $wpdb;
@@ -683,8 +681,11 @@ class cf7_sendpdf {
 
         $capability = apply_filters( 'wpcf7pdf_modify_capability', WPCF7_ADMIN_READ_CAPABILITY );
         
-        if ( isset($capability) && !empty( $capability ) ) { 
-            add_submenu_page( 'wpcf7',
+        if ( isset($capability) && !empty( $capability ) ) {
+            // Versions récentes de CF7 : le menu principal est devenu 'wpcf7-dashboard' ('wpcf7' n'est plus qu'un sous-menu)
+            global $admin_page_hooks;
+            $parent_slug = isset( $admin_page_hooks['wpcf7-dashboard'] ) ? 'wpcf7-dashboard' : 'wpcf7';
+            add_submenu_page( $parent_slug,
             __('Options for CF7 Send PDF', 'send-pdf-for-contact-form-7'),
             __('Create PDF', 'send-pdf-for-contact-form-7'),
             $capability, 'wpcf7-send-pdf',

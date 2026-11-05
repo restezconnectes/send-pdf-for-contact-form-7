@@ -2,10 +2,10 @@
 Contributors: Florent73
 Donate link: https://www.paypal.me/RestezConnectes/
 Tags: contact form 7, pdf, send, attachment, form
-Requires at least: 5.2
-Tested up to: 7.1.3
-Requires PHP: 7.4
-Stable tag: 1.0.3.11
+Requires at least: 6.5
+Tested up to: 7.1
+Requires PHP: 8.2
+Stable tag: 1.0.3.12
 License: GPLv3 or later
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
@@ -53,6 +53,16 @@ Yes. If you want, you can support this project here: <a href="https://restezconn
 
 
 == Changelog ==
+
+= 1.0.3.12 =
+* Fix: "Create PDF" menu and Settings link not displayed with Contact Form 7 6.2+ (new CF7 dashboard menu)
+* Update: mPDF library upgraded from 8.0.10 to 8.3.1 (PHP 8.4 / 8.5 compatibility)
+* Update: Custom fonts moved out of the mPDF library to the plugin's /fonts folder (no longer lost on library updates)
+* Fix: "IslandMoments" font not applied when selected in settings
+* Fix: PHP 8.4 deprecation notice with fputcsv() in CSV export
+* Fix: [if] conditions with "equal" operator now work with multiple checked checkboxes separated by line breaks
+* Removed conditional tags debug logs
+* Requires WordPress 6.5+ and declares Contact Form 7 as a required plugin
 
 = 1.0.3.11 =
 * **Security:** Fixed critical PHP Object Injection (CWE-502) in stored form submission data. Submission values are now stored as JSON (`wp_json_encode`) instead of PHP `serialize()`, and public/admin reads no longer use unrestricted `unserialize()`.

@@ -13,9 +13,19 @@ Translations: <a href="https://translate.wordpress.org/projects/wp-plugins/send-
 <a href="https://demo.restezconnectes.fr/send-pdf-for-contact-form-7/">[Demo Here]</a>
 <a href="https://restezconnectes.fr/tutoriel-wordpress-lextension-send-pdf-for-contact-form-7/">[Tutorial Here]</a>
 
-Current Version:  1.0.3.11
+Current Version:  1.0.3.12
 
 == Changelog ==
+
+= 1.0.3.12 =
+* Fix: "Create PDF" menu and Settings link not displayed with Contact Form 7 6.2+ (new CF7 dashboard menu)
+* Update: mPDF library upgraded from 8.0.10 to 8.3.1 (PHP 8.4 / 8.5 compatibility)
+* Update: Custom fonts moved out of the mPDF library to the plugin's /fonts folder (no longer lost on library updates)
+* Fix: "IslandMoments" font not applied when selected in settings
+* Fix: PHP 8.4 deprecation notice with fputcsv() in CSV export
+* Fix: [if] conditions with "equal" operator now work with multiple checked checkboxes separated by line breaks
+* Removed conditional tags debug logs
+* Requires WordPress 6.5+ and declares Contact Form 7 as a required plugin
 
 = 1.0.3.11 =
 * **Security:** Fixed critical PHP Object Injection (CWE-502) in stored form submission data. Submission values are now stored as JSON (`wp_json_encode`) instead of PHP `serialize()`, and public/admin reads no longer use unrestricted `unserialize()`.
