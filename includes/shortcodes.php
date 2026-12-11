@@ -123,7 +123,7 @@ function wpcf7pdf_return_data( $atts ) {
                         $tabData = combine_arr($entete, $lignes[0]);
 
                         if( isset($tag) && $tag!='') {
-                            return $tabData[$tag];
+                            return isset( $tabData[$tag] ) ? esc_html( $tabData[$tag] ) : '';
                         }
 
                     } else {

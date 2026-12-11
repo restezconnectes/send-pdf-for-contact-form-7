@@ -915,8 +915,18 @@ class cf7_sendpdf {
 
     // Le champ "wpcf7cfpdf_hidden_reference" est un champ caché modifiable côté client :
     // on le restreint à des caractères sûrs pour éviter tout Path Traversal dans les noms de fichiers générés.
+    // Une référence vide ou trop courte (< 8 caractères) est remplacée par une référence aléatoire
+    // générée côté serveur, identique pour tous les hooks d'une même requête.
     static function wpcf7pdf_sanitize_reference( $reference ) {
-        return substr( preg_replace( '/[^A-Za-z0-9_-]/', '', (string) $reference ), 0, 40 );
+        static $fallback = null;
+        $clean = substr( preg_replace( '/[^A-Za-z0-9_-]/', '', (string) $reference ), 0, 40 );
+        if ( strlen( $clean ) >= 8 ) {
+            return $clean;
+        }
+        if ( null === $fallback ) {
+            $fallback = bin2hex( random_bytes( 8 ) );
+        }
+        return $fallback;
     }
 
     function uniqidReal($lenght = 13) {
@@ -1853,25 +1863,24 @@ class cf7_sendpdf {
 <!-- Send PDF for CF7 -->
 <script type='text/javascript'>
 
-        //generates random id for reference
-        function wpcf7_unique_id(type) {
-            type = type || 2;
-            function dateuid() {
-                return Date.now().toString(26)
-                        .toString(16)
-                        .substring(1);
+        //generates random id for reference (16 hex chars, not guessable)
+        function wpcf7_unique_id() {
+            var cryptoObj = window.crypto || window.msCrypto;
+            if ( cryptoObj && cryptoObj.getRandomValues ) {
+                var bytes = new Uint8Array(8);
+                cryptoObj.getRandomValues(bytes);
+                var hex = '';
+                for ( var i = 0; i < bytes.length; i++ ) {
+                    hex += ('0' + bytes[i].toString(16)).slice(-2);
+                }
+                return hex;
             }
-            function mathuid() {
-                return Math.floor((1 + Math.random()) * 0x10000)
-                    .toString(16)
-                    .substring(1);
+            // Fallback for very old browsers (not cryptographically secure)
+            var out = '';
+            while ( out.length < 16 ) {
+                out += Math.floor(Math.random() * 0x10000).toString(16);
             }
-            //return id if type = 2
-            if( type == 2 ) {
-                return dateuid() + mathuid();
-            } else {
-                return dateuid();
-            }
+            return out.substring(0, 16);
         }
 
         <?php

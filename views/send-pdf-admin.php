@@ -505,7 +505,6 @@ jQuery(document).ready(function() {
 $listFont = WPCF7PDF_settings::getFontsTab();
 
 // Si custom fonts dans dossiers /pdffonts
-$pathFolder = serialize($createDirectory);
 if ( is_dir(get_stylesheet_directory()."/pdffonts/") == true ) {
     
     $dossier = new DirectoryIterator(get_stylesheet_directory()."/pdffonts/");
@@ -529,7 +528,6 @@ if ( is_dir(get_stylesheet_directory()."/pdffonts/") == true ) {
 
     <input type="hidden" name="action" value="update" />
     <input type="hidden" name="idform" value="<?php echo esc_html($idForm); ?>"/>
-    <input type="hidden" name="path_uploads" value="<?php echo esc_url($pathFolder); ?>" />
     <?php wp_nonce_field('go-sendform', 'security-sendform'); ?>
 
     <div style="text-align:right;">
