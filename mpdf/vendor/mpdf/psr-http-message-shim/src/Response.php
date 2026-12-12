@@ -2,16 +2,16 @@
 
 namespace Mpdf\PsrHttpMessageShim;
 
-use Psr\Http\Message\StreamInterface;
-use Psr\Http\Message\ResponseInterface;
-use Psr\Http\Message\MessageInterface;
+use WPCF7PDF\Vendor\Psr\Http\Message\StreamInterface;
+use WPCF7PDF\Vendor\Psr\Http\Message\ResponseInterface;
+use WPCF7PDF\Vendor\Psr\Http\Message\MessageInterface;
 
 /**
  * PSR-7 URI implementation ported from nyholm/psr7 and adapted for PHP 5.6
  *
  * @link https://github.com/Nyholm/psr7/blob/master/src/Uri.php
  */
-class Response implements \Psr\Http\Message\ResponseInterface
+class Response implements \WPCF7PDF\Vendor\Psr\Http\Message\ResponseInterface
 {
 
 	/** @var array Map of standard HTTP status code/reason phrases */
@@ -38,7 +38,7 @@ class Response implements \Psr\Http\Message\ResponseInterface
 	/** @var string */
 	private $protocol;
 
-	/** @var \Psr\Http\Message\StreamInterface */
+	/** @var \WPCF7PDF\Vendor\Psr\Http\Message\StreamInterface */
 	private $stream;
 
 	/**

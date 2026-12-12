@@ -2,17 +2,17 @@
 
 namespace Mpdf\PsrHttpMessageShim;
 
-use Psr\Http\Message\MessageInterface;
-use Psr\Http\Message\RequestInterface;
-use Psr\Http\Message\StreamInterface;
-use Psr\Http\Message\UriInterface;
+use WPCF7PDF\Vendor\Psr\Http\Message\MessageInterface;
+use WPCF7PDF\Vendor\Psr\Http\Message\RequestInterface;
+use WPCF7PDF\Vendor\Psr\Http\Message\StreamInterface;
+use WPCF7PDF\Vendor\Psr\Http\Message\UriInterface;
 
 /**
  * PSR-7 URI implementation ported from nyholm/psr7 and adapted for PHP 5.6
  *
  * @link https://github.com/Nyholm/psr7/blob/master/src/Uri.php
  */
-class Request implements \Psr\Http\Message\RequestInterface
+class Request implements \WPCF7PDF\Vendor\Psr\Http\Message\RequestInterface
 {
 
 	/** @var string */

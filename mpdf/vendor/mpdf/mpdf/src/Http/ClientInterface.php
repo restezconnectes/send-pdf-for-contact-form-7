@@ -2,7 +2,7 @@
 
 namespace Mpdf\Http;
 
-use Psr\Http\Message\RequestInterface;
+use WPCF7PDF\Vendor\Psr\Http\Message\RequestInterface;
 
 interface ClientInterface
 {

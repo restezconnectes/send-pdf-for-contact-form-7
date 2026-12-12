@@ -3,7 +3,7 @@
 Plugin Name: Send PDF for Contact Form 7
 Plugin URI:  https://restezconnectes.fr/tutoriel-wordpress-lextension-send-pdf-for-contact-form-7/
 Description: Send a PDF with Contact Form 7. It is originally created for Contact Form 7 plugin.
-Version:     1.0.3.12
+Version:     1.0.3.13
 Requires at least: 6.5
 Requires PHP: 8.2
 Requires Plugins: contact-form-7
@@ -39,7 +39,7 @@ define( 'WPCF7PDF_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WPCF7PDF_URL', plugins_url('/', __FILE__) );
 define( 'WPCF7PDF_PLUGIN_BASENAME', plugin_basename( __FILE__ ) );
 
-if( !defined( 'WPCF7PDF_VERSION' )) { define( 'WPCF7PDF_VERSION', '1.0.3.12' ); }
+if( !defined( 'WPCF7PDF_VERSION' )) { define( 'WPCF7PDF_VERSION', '1.0.3.13' ); }
 if( !defined( 'WPCF7PDF_TEXT_DOMAIN' )) { define( 'WPCF7PDF_TEXT_DOMAIN', 'send-pdf-for-contact-form-7' ); }
 
 if ( ! defined( 'WPCF7_ADMIN_READ_CAPABILITY' ) ) { define( 'WPCF7_ADMIN_READ_CAPABILITY', 'manage_options' ); }
@@ -51,12 +51,11 @@ require WPCF7PDF_DIR . 'classes/generate.php';
 require WPCF7PDF_DIR . 'classes/settings.php';
 require WPCF7PDF_DIR . 'includes/shortcodes.php';
 
-add_action( 'plugins_loaded', '_cf7_sendpdf_load' );
-function _cf7_sendpdf_load() {
+add_action( 'plugins_loaded', 'wpcf7pdf_load' );
+function wpcf7pdf_load() {
 	$cf7_sendpdf = new cf7_sendpdf();
 	$cf7_sendpdf->hooks();
-
-    load_plugin_textdomain( 'send-pdf-for-contact-form-7', false, dirname( plugin_basename( __FILE__ ) ) . '/languages/' );
+	// Translations are loaded automatically by WordPress (translate.wordpress.org) since WP 4.6.
 }
 
 // Activate / desactivate / unnstall plugin

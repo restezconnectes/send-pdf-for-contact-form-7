@@ -33,7 +33,7 @@ use Mpdf\Writer\MetadataWriter;
 use Mpdf\Writer\OptionalContentWriter;
 use Mpdf\Writer\PageWriter;
 use Mpdf\Writer\ResourceWriter;
-use Psr\Log\LoggerInterface;
+use WPCF7PDF\Vendor\Psr\Log\LoggerInterface;
 
 class ServiceFactory
 {

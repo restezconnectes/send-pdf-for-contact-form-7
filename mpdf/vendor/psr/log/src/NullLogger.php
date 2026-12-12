@@ -1,6 +1,6 @@
 <?php
 
-namespace Psr\Log;
+namespace WPCF7PDF\Vendor\Psr\Log;
 
 /**
  * This Logger can be used to avoid conditional log calls.
@@ -17,7 +17,7 @@ class NullLogger extends AbstractLogger
      *
      * @param mixed[] $context
      *
-     * @throws \Psr\Log\InvalidArgumentException
+     * @throws \WPCF7PDF\Vendor\Psr\Log\InvalidArgumentException
      */
     public function log($level, string|\Stringable $message, array $context = []): void
     {

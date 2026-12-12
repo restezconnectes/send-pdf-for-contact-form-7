@@ -1,0 +1,71 @@
+<?php
+/**
+ * Isole (préfixe) les bibliothèques PSR embarquées par mPDF pour éviter les conflits avec d'autres plugins.
+ *
+ * Problème : psr/log et psr/http-message existent en plusieurs versions incompatibles (signatures typées ou non).
+ * Si un autre plugin charge sa propre version de Psr\Log\LoggerInterface avant mPDF, PHP plante avec
+ * "Declaration of Psr\Log\AbstractLogger::emergency(...) must be compatible with Psr\Log\LoggerInterface::emergency(...)".
+ *
+ * Solution : renommer les espaces de noms Psr\Log et Psr\Http\Message en WPCF7PDF\Vendor\Psr\... dans tout vendor/,
+ * y compris dans les tables d'autoload de Composer. Le script est idempotent (peut être relancé sans effet de bord).
+ *
+ * Usage (en ligne de commande uniquement, après "composer update" et le patch mPDF) :
+ *     php mpdf/patches/scope-psr.php.txt
+ */
+
+if ( PHP_SAPI !== 'cli' ) {
+	exit;
+}
+
+$vendor = dirname( __DIR__ ) . '/vendor';
+if ( ! is_dir( $vendor ) ) {
+	fwrite( STDERR, "vendor/ introuvable : $vendor\n" );
+	exit( 1 );
+}
+
+$prefix     = 'WPCF7PDF\\Vendor\\';
+$namespaces = array( 'Psr\\Log', 'Psr\\Http\\Message' );
+
+$changed = 0;
+$it      = new RecursiveIteratorIterator( new RecursiveDirectoryIterator( $vendor, FilesystemIterator::SKIP_DOTS ) );
+
+foreach ( $it as $file ) {
+	if ( 'php' !== $file->getExtension() ) {
+		continue;
+	}
+	$path     = $file->getPathname();
+	$original = file_get_contents( $path );
+	$code     = $original;
+	$is_composer_map = ( false !== strpos( $path, DIRECTORY_SEPARATOR . 'composer' . DIRECTORY_SEPARATOR ) );
+
+	foreach ( $namespaces as $ns ) {
+		if ( $is_composer_map ) {
+			// Tables Composer : chaînes PHP avec antislashs doublés ('Psr\\Log\\AbstractLogger').
+			$ns_esc     = str_replace( '\\', '\\\\', $ns );
+			$prefix_esc = str_replace( '\\', '\\\\', $prefix );
+			$pattern    = '/(?<![A-Za-z0-9_\\\\])' . preg_quote( $ns_esc, '/' ) . '(?=\\\\\\\\)/';
+			// Dans un remplacement preg_replace, "\\\\" donne un seul antislash : on double encore.
+			$code       = preg_replace( $pattern, str_replace( '\\', '\\\\', $prefix_esc . $ns_esc ), $code );
+		} else {
+			// Code PHP : "namespace Psr\Log;", "use Psr\Log\X;", "\Psr\Log\X".
+			// Le lookbehind évite de re-préfixer "WPCF7PDF\Vendor\Psr\Log" (le caractère avant "Psr" serait "\" précédé de "Vendor").
+			$pattern = '/(?<!Vendor\\\\)(?<![A-Za-z0-9_])' . preg_quote( $ns, '/' ) . '(?=[\\\\;\s])/';
+			$code    = preg_replace( $pattern, str_replace( '\\', '\\\\', $prefix . $ns ), $code );
+		}
+	}
+
+	if ( $is_composer_map ) {
+		// Les classes sont résolues par la classmap (optimize-autoloader) : on retire les entrées PSR-4 de ces paquets,
+		// pour que l'autoloader de mPDF ne fournisse plus jamais les classes Psr\* non préfixées à d'autres plugins.
+		$code = preg_replace( "/^[ \t]*'(?:WPCF7PDF\\\\\\\\Vendor\\\\\\\\)?Psr\\\\\\\\(?:Log|Http\\\\\\\\Message)\\\\\\\\' => (?:array\\(\\\$vendorDir[^\n]*|\d+),\n/m", '', $code );
+		$code = preg_replace( "/^[ \t]*'(?:WPCF7PDF\\\\\\\\Vendor\\\\\\\\)?Psr\\\\\\\\(?:Log|Http\\\\\\\\Message)\\\\\\\\' =>\s*\n\s*array \(\n\s*0 => [^\n]*\n\s*\),\n/m", '', $code );
+	}
+
+	if ( $code !== $original ) {
+		file_put_contents( $path, $code );
+		$changed++;
+		echo 'modifié : ' . substr( $path, strlen( $vendor ) + 1 ) . "\n";
+	}
+}
+
+echo "$changed fichier(s) modifié(s).\n";

@@ -7,10 +7,10 @@ use Mpdf\Mpdf;
 use Mpdf\PsrHttpMessageShim\Response;
 use Mpdf\PsrHttpMessageShim\Stream;
 use Mpdf\PsrLogAwareTrait\PsrLogAwareTrait;
-use Psr\Http\Message\RequestInterface;
-use Psr\Log\LoggerInterface;
+use WPCF7PDF\Vendor\Psr\Http\Message\RequestInterface;
+use WPCF7PDF\Vendor\Psr\Log\LoggerInterface;
 
-class CurlHttpClient implements \Mpdf\Http\ClientInterface, \Psr\Log\LoggerAwareInterface
+class CurlHttpClient implements \Mpdf\Http\ClientInterface, \WPCF7PDF\Vendor\Psr\Log\LoggerAwareInterface
 {
 	use PsrLogAwareTrait;
 

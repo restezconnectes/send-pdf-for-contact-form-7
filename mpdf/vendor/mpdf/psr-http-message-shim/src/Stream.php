@@ -5,7 +5,7 @@ namespace Mpdf\PsrHttpMessageShim;
 /**
  * @link nyholm/psr7
  */
-class Stream implements \Psr\Http\Message\StreamInterface
+class Stream implements \WPCF7PDF\Vendor\Psr\Http\Message\StreamInterface
 {
 	/**
 	 * A resource reference.

@@ -2,13 +2,13 @@
 
 namespace Mpdf\PsrLogAwareTrait;
 
-use Psr\Log\LoggerInterface;
+use WPCF7PDF\Vendor\Psr\Log\LoggerInterface;
 
 trait PsrLogAwareTrait 
 {
 
 	/**
-	 * @var \Psr\Log\LoggerInterface
+	 * @var \WPCF7PDF\Vendor\Psr\Log\LoggerInterface
 	 */
 	protected $logger;
 

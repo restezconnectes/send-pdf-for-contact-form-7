@@ -8,9 +8,9 @@ use Mpdf\Http\ClientInterface;
 use Mpdf\Log\Context as LogContext;
 use Mpdf\PsrHttpMessageShim\Request;
 use Mpdf\PsrLogAwareTrait\PsrLogAwareTrait;
-use Psr\Log\LoggerInterface;
+use WPCF7PDF\Vendor\Psr\Log\LoggerInterface;
 
-class AssetFetcher implements \Psr\Log\LoggerAwareInterface, \Mpdf\AssetFetcherInterface
+class AssetFetcher implements \WPCF7PDF\Vendor\Psr\Log\LoggerAwareInterface, \Mpdf\AssetFetcherInterface
 {
 
 	use PsrLogAwareTrait;

@@ -2,13 +2,13 @@
 
 namespace Mpdf\PsrLogAwareTrait;
 
-use Psr\Log\LoggerInterface;
+use WPCF7PDF\Vendor\Psr\Log\LoggerInterface;
 
 trait MpdfPsrLogAwareTrait
 {
 
 	/**
-	 * @var \Psr\Log\LoggerInterface
+	 * @var \WPCF7PDF\Vendor\Psr\Log\LoggerInterface
 	 */
 	protected $logger;
 
@@ -17,7 +17,7 @@ trait MpdfPsrLogAwareTrait
 		$this->logger = $logger;
 		if (property_exists($this, 'services') && is_array($this->services)) {
 			foreach ($this->services as $name) {
-				if ($this->$name && $this->$name instanceof \Psr\Log\LoggerAwareInterface) {
+				if ($this->$name && $this->$name instanceof \WPCF7PDF\Vendor\Psr\Log\LoggerAwareInterface) {
 					$this->$name->setLogger($logger);
 				}
 			}

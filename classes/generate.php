@@ -451,7 +451,7 @@ class WPCF7PDF_generate extends cf7_sendpdf {
             }
         }
         //add BOM to fix UTF-8 in Excel
-        fputs($fpCsv, $bom =( chr(0xEF) . chr(0xBB) . chr(0xBF) ));
+        fwrite($fpCsv, chr(0xEF) . chr(0xBB) . chr(0xBF)); /* phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite -- same stream as fputcsv() below (no WP_Filesystem equivalent for CSV streams). */
 
         // On va chercher le séparateur défini en paramètres
         if( isset($meta_values["csv-separate"]) && !empty($meta_values["csv-separate"]) ) { $csvSeparate = esc_html($meta_values["csv-separate"]); } else { $csvSeparate = ','; }

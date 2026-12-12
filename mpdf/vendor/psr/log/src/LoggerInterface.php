@@ -1,6 +1,6 @@
 <?php
 
-namespace Psr\Log;
+namespace WPCF7PDF\Vendor\Psr\Log;
 
 /**
  * Describes a logger instance.
@@ -92,7 +92,7 @@ interface LoggerInterface
      * @param mixed $level
      * @param mixed[] $context
      *
-     * @throws \Psr\Log\InvalidArgumentException
+     * @throws \WPCF7PDF\Vendor\Psr\Log\InvalidArgumentException
      */
     public function log($level, string|\Stringable $message, array $context = []): void;
 }

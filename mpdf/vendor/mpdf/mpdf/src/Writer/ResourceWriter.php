@@ -5,9 +5,9 @@ namespace Mpdf\Writer;
 use Mpdf\Strict;
 use Mpdf\Mpdf;
 use Mpdf\PsrLogAwareTrait\PsrLogAwareTrait;
-use Psr\Log\LoggerInterface;
+use WPCF7PDF\Vendor\Psr\Log\LoggerInterface;
 
-final class ResourceWriter implements \Psr\Log\LoggerAwareInterface
+final class ResourceWriter implements \WPCF7PDF\Vendor\Psr\Log\LoggerAwareInterface
 {
 
 	use Strict;

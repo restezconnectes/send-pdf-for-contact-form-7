@@ -2,6 +2,14 @@
 
 defined( 'ABSPATH' ) or die( 'Not allowed' );
 
+// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- template included from cf7_sendpdf::wpcf7pdf_dashboard_html_page(): variables are local to that method, not globals.
+
+// Toutes les actions de cette page (enregistrement, suppressions, listing des soumissions) sont réservées
+// à la capacité du plugin (manage_options par défaut), et non à WPCF7_ADMIN_READ_CAPABILITY (edit_posts).
+if ( ! current_user_can( cf7_sendpdf::wpcf7pdf_capability() ) ) {
+    wp_die( esc_html__( 'Sorry, you are not allowed to access this page.', 'send-pdf-for-contact-form-7' ) );
+}
+
 global $current_user;
 global $_wp_admin_css_colors;
 global $post;
@@ -10,7 +18,7 @@ $admin_color = get_user_option( 'admin_color', get_current_user_id() );
 if( !isset($_wp_admin_css_colors[$admin_color]) ) {
     $admin_color = 'fresh'; // Default color scheme
 }
-$colors      = $_wp_admin_css_colors[$admin_color]->colors;
+$colors      = isset($_wp_admin_css_colors[$admin_color]) ? $_wp_admin_css_colors[$admin_color]->colors : array( '#1d2327', '#2c3338', '#2271b1', '#72aee6' ); // couleurs par défaut si les schémas admin ne sont pas chargés
 
 $upload_dir = wp_upload_dir();
 if ( defined( 'WPCF7_UPLOADS_TMP_DIR' ) ) {
@@ -20,19 +28,29 @@ if ( defined( 'WPCF7_UPLOADS_TMP_DIR' ) ) {
 }
 
 /* Update des paramètres */
-if( (isset($_POST['action']) && isset($_POST['idform']) && $_POST['action'] == 'update') && isset($_POST['security-sendform']) && wp_verify_nonce($_POST['security-sendform'], 'go-sendform') ) {
+if( (isset($_POST['action']) && isset($_POST['idform']) && $_POST['action'] == 'update') && isset($_POST['security-sendform']) && wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['security-sendform'] ) ), 'go-sendform') && current_user_can( cf7_sendpdf::wpcf7pdf_capability() ) ) {
 
     /* Suppression totale : wpcf7pdf_process_delete_config() sur admin_init (redirection sans en-têtes déjà envoyés). */
     if ( ! ( isset( $_POST['deleteconfig'] ) && 'true' === $_POST['deleteconfig'] ) ) {
 
         if( isset($_POST['wp_cf7pdf_settings']['pdf-uploads-delete']) && $_POST['wp_cf7pdf_settings']['pdf-uploads-delete']=="true" ) {
             
-            if( isset($meta_values["pdf-uploads"]) && $meta_values["pdf-uploads"]=='true') {
+            // Réglages enregistrés du formulaire : ce sont eux qui déterminent le dossier renvoyé par wpcf7pdf_folder_uploads().
+            $meta_values_delete = get_post_meta( (int) $_POST['idform'], '_wp_cf7pdf', true );
+
+            // On ne vide que le dossier dédié du plugin (option "Change uploads folder?" activée).
+            // Sinon le dossier serait uploads/AAAA/MM et toute la médiathèque du mois serait supprimée.
+            if( ! isset($meta_values_delete["pdf-uploads"]) || $meta_values_delete["pdf-uploads"] !== 'true' ) {
                 echo '<div id="message" class="notice notice-error"><p><strong>'.esc_html__("I can't deleted all files in this folder. Only in my folder. Thanks to check 'Change uploads folder?' option for this.", 'send-pdf-for-contact-form-7').'</strong></p></div>';
             } else {
-                $dossier_traite = cf7_sendpdf::wpcf7pdf_folder_uploads(esc_html($_POST['idform']));
-                
-                if( isset($dossier_traite) && is_dir($dossier_traite) ) {
+                $dossier_traite = cf7_sendpdf::wpcf7pdf_folder_uploads( (int) $_POST['idform'] );
+
+                // Vérification supplémentaire : le dossier doit se trouver dans uploads/sendpdfcf7_uploads/
+                $safe_base_dir = realpath( $upload_dir['basedir'] . '/sendpdfcf7_uploads' );
+                $real_dossier  = $dossier_traite ? realpath( $dossier_traite ) : false;
+
+                if( $safe_base_dir && $real_dossier && 0 === strpos( $real_dossier, $safe_base_dir . DIRECTORY_SEPARATOR ) ) {
+                    $dossier_traite = $real_dossier;
                     
                     $repertoire = opendir($dossier_traite); // On définit le répertoire dans lequel on souhaite travailler.
         
@@ -41,7 +59,7 @@ if( (isset($_POST['action']) && isset($_POST['idform']) && $_POST['action'] == '
                         $chemin = $dossier_traite."/".$fichier; // On définit le chemin du fichier à effacer.
 
                         // Si le fichier n'est pas un répertoire…
-                        if ($fichier != ".." AND $fichier != "." AND !is_dir($fichier)) {
+                        if ($fichier != ".." AND $fichier != "." AND $fichier != "index.php" AND !is_dir($chemin)) {
                             wp_delete_file($chemin);
                         }
                     }
@@ -54,23 +72,27 @@ if( (isset($_POST['action']) && isset($_POST['idform']) && $_POST['action'] == '
         }
         
         if ( isset($_POST["wp_cf7pdf_settings"]["pdf-uploads-customname"]) && !empty($_POST["wp_cf7pdf_settings"]["pdf-uploads-customname"]) ) {
-            $customName = sanitize_title($_POST["wp_cf7pdf_settings"]["pdf-uploads-customname"]);
+            $customName = sanitize_title( wp_unslash( $_POST["wp_cf7pdf_settings"]["pdf-uploads-customname"] ) );
             $_POST["wp_cf7pdf_settings"]["pdf-uploads-customname"] = $customName;
         }
-        $updateSetting = WPCF7PDF_settings::update_settings(esc_html($_POST['idform']), $_POST["wp_cf7pdf_settings"], '_wp_cf7pdf');
+        // Les tableaux de réglages sont transmis tels quels (données "slashées") : chaque valeur est nettoyée par clé dans
+        // WPCF7PDF_settings::sanitize_settings_row(), puis update_post_meta() retire les slashes.
+        $settingsFormId = absint( $_POST['idform'] );
+        $updateSetting = WPCF7PDF_settings::update_settings($settingsFormId, isset($_POST["wp_cf7pdf_settings"]) ? $_POST["wp_cf7pdf_settings"] : array(), '_wp_cf7pdf'); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitized per key in sanitize_settings_row(); update_post_meta() unslashes.
 
         if ( isset($_POST["wp_cf7pdf_tags"]) ) {
-            $updateSettingTags = WPCF7PDF_settings::update_settings(esc_html($_POST['idform']), $_POST["wp_cf7pdf_tags"], '_wp_cf7pdf_fields');
+            $updateSettingTags = WPCF7PDF_settings::update_settings($settingsFormId, $_POST["wp_cf7pdf_tags"], '_wp_cf7pdf_fields'); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitized per key in sanitize_settings_row(); update_post_meta() unslashes.
         }
         if ( isset($_POST["wp_cf7pdf_tags_scan"]) ) {
-            $updateSettingTagsScan = WPCF7PDF_settings::update_settings(esc_html($_POST['idform']), $_POST["wp_cf7pdf_tags_scan"], '_wp_cf7pdf_fields_scan');
+            $updateSettingTagsScan = WPCF7PDF_settings::update_settings($settingsFormId, $_POST["wp_cf7pdf_tags_scan"], '_wp_cf7pdf_fields_scan'); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitized per key in sanitize_settings_row(); update_post_meta() unslashes.
         }
         if ( isset($_POST['wp_cf7pdf_custom_tags_name']) ) {
-            $updateSettingTagsName = WPCF7PDF_settings::update_settings(esc_html($_POST['idform']), $_POST["wp_cf7pdf_custom_tags_name"], '_wp_cf7pdf_customtagsname');
+            $updateSettingTagsName = WPCF7PDF_settings::update_settings($settingsFormId, $_POST["wp_cf7pdf_custom_tags_name"], '_wp_cf7pdf_customtagsname'); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitized per key in sanitize_settings_row(); update_post_meta() unslashes.
         }
         if ( isset($_POST['wp_cf7pdf_conditional_name']) && is_array($_POST['wp_cf7pdf_conditional_name']) ) {
             $sanitizedConditions = array();
-            foreach( $_POST['wp_cf7pdf_conditional_name'] as $fieldName => $condData ) {
+            $conditionalRaw = wp_unslash( $_POST['wp_cf7pdf_conditional_name'] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- each key/value sanitized below.
+            foreach( $conditionalRaw as $fieldName => $condData ) {
                 if( is_array($condData) && !empty($condData['operator']) ) {
                     $sanitizedConditions[sanitize_text_field($fieldName)] = array(
                         'operator' => sanitize_text_field($condData['operator']),
@@ -78,10 +100,10 @@ if( (isset($_POST['action']) && isset($_POST['idform']) && $_POST['action'] == '
                     );
                 }
             }
-            update_post_meta( sanitize_text_field($_POST['idform']), '_wp_cf7pdf_conditionalfieldsname', $sanitizedConditions );
+            update_post_meta( $settingsFormId, '_wp_cf7pdf_conditionalfieldsname', wp_slash( $sanitizedConditions ) );
         } else {
             // Aucune condition envoyée = toutes supprimées
-            delete_post_meta( sanitize_text_field($_POST['idform']), '_wp_cf7pdf_conditionalfieldsname' );
+            delete_post_meta( $settingsFormId, '_wp_cf7pdf_conditionalfieldsname' );
         }
         
         if( isset($updateSetting) && $updateSetting == true) {
@@ -93,7 +115,7 @@ if( (isset($_POST['action']) && isset($_POST['idform']) && $_POST['action'] == '
 
 }
 
-if( isset($_POST['idform']) && isset($_POST['truncate_table']) && $_POST['truncate_table'] == 'true' && wp_verify_nonce($_POST['security-sendform'], 'go-sendform') ) {
+if( isset($_POST['idform']) && isset($_POST['truncate_table']) && $_POST['truncate_table'] == 'true' && isset($_POST['security-sendform']) && wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['security-sendform'] ) ), 'go-sendform') && current_user_can( cf7_sendpdf::wpcf7pdf_capability() ) ) {
 
     $DeleteList = WPCF7PDF_settings::truncate();
     if( $DeleteList == true ) {
@@ -102,23 +124,26 @@ if( isset($_POST['idform']) && isset($_POST['truncate_table']) && $_POST['trunca
 }
 if( (isset($_POST['wpcf7_action']) && isset($_POST['idform']) && $_POST['wpcf7_action'] == 'listing_settings') ) {
 
-    if(!wp_verify_nonce($_POST['wpcf7_listing_nonce'], 'wpcf7_listing_nonce'))
+    if( ! isset($_POST['wpcf7_listing_nonce']) || !wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['wpcf7_listing_nonce'] ) ), 'wpcf7_listing_nonce'))
         return;
 
-    if(!current_user_can('manage_options'))
+    if(!current_user_can( cf7_sendpdf::wpcf7pdf_capability() ))
         return;
 
     if(empty($_POST['listing_limit']))
     return;
 
-    update_post_meta(sanitize_text_field($_POST['idform']), '_wp_cf7pdf_limit', sanitize_text_field($_POST['listing_limit']));
+    update_post_meta( absint( $_POST['idform'] ), '_wp_cf7pdf_limit', absint( $_POST['listing_limit'] ) );
 
     echo '<div id="message" class="updated fade"><p><strong>' . esc_html__('Limit updating successfully!', 'send-pdf-for-contact-form-7') . '</strong></p></div>';
 }
 
 if( isset($_POST['action']) && $_POST['action'] == 'reset' ) {
 
-    if( ! wp_verify_nonce($_POST['security-resettmp'], 'go-resettmp') )
+    if( ! isset($_POST['security-resettmp']) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['security-resettmp'] ) ), 'go-resettmp') )
+        return;
+
+    if( ! current_user_can( cf7_sendpdf::wpcf7pdf_capability() ) )
         return;
 
     if ( defined( 'WPCF7_UPLOADS_TMP_DIR' ) ) {
@@ -324,7 +349,7 @@ jQuery(document).ready(function() {
                             printf( esc_html__('No forms have not been found. %s', 'send-pdf-for-contact-form-7'), '<a href="'.esc_url(admin_url('admin.php?page=wpcf7')).'">'.esc_html__('Create your first form here.', 'send-pdf-for-contact-form-7').'</a>');
                         } else {
                     ?>
-                    <form method="post" action="<?php echo esc_url($_SERVER['REQUEST_URI']); ?>" name="displayform" id="displayform">
+                    <form method="post" action="<?php echo esc_url( admin_url( 'admin.php?page=wpcf7-send-pdf' ) ); ?>" name="displayform" id="displayform">
                         <input type="hidden" name="page" value="wpcf7-send-pdf"/>
                         <?php wp_nonce_field('go-sendform', 'security-sendform'); ?>
                         <select name="idform" id="idform" class="wpcf7-form-field" onchange="this.form.submit();">
@@ -335,7 +360,7 @@ jQuery(document).ready(function() {
                                 foreach($forms as $form) {
                                     $is_selected = false;
                                     if(isset($_POST['idform']) ) {
-                                        $is_selected = ($form->id() == sanitize_text_field($_POST['idform']));
+                                        $is_selected = ( (int) $form->id() === absint( $_POST['idform'] ) );
                                     }
                                     $formPriority = '';
                                     $formNameEscaped = htmlentities($form->title(), ENT_QUOTES | ENT_IGNORE, 'UTF-8');
@@ -348,7 +373,7 @@ jQuery(document).ready(function() {
                         if( $tmpDirectory != get_option('wpcf7pdf_path_temp') ) {
                             esc_html_e('Your TMP folder is bad.', 'send-pdf-for-contact-form-7');
                             ?>
-                            <form method="post" action="<?php echo esc_url($_SERVER['REQUEST_URI']); ?>" name="resettmp" id="resettmp">
+                            <form method="post" action="<?php echo esc_url( admin_url( 'admin.php?page=wpcf7-send-pdf' ) ); ?>" name="resettmp" id="resettmp">
                                 <?php wp_nonce_field('go-resettmp', 'security-resettmp'); ?>
                                 <input type="hidden" name="action" value="reset"/>
                                 <input type="submit" value="<?php esc_html_e('Fix it!', 'send-pdf-for-contact-form-7'); ?>" style="background-color:#656830;color:#fff;border:1px solid #656830;" />
@@ -382,7 +407,7 @@ jQuery(document).ready(function() {
     $posted_form_id = isset( $_POST['idform'] ) ? sanitize_text_field( wp_unslash( $_POST['idform'] ) ) : '';
     $has_valid_form_id = ( $posted_form_id !== '' && is_numeric( $posted_form_id ) && (int) $posted_form_id > 0 );
 
-    if( $has_valid_form_id && ( (isset( $_REQUEST['security-sendform'] ) && wp_verify_nonce($_POST['security-sendform'], 'go-sendform')) || (isset( $_REQUEST['wpcf7_import_nonce'] ) && wp_verify_nonce($_POST['wpcf7_import_nonce'], 'go_import_nonce'))) ) {
+    if( $has_valid_form_id && ( (isset( $_POST['security-sendform'] ) && wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['security-sendform'] ) ), 'go-sendform')) || (isset( $_POST['wpcf7_import_nonce'] ) && wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['wpcf7_import_nonce'] ) ), 'go_import_nonce'))) ) {
 
         $idForm = (string) (int) $posted_form_id;
         $meta_values = get_post_meta( $idForm, '_wp_cf7pdf', true );
@@ -602,10 +627,9 @@ if ( is_dir(get_stylesheet_directory()."/pdffonts/") == true ) {
                                     $found_key = cf7_sendpdf::wpcf7pdf_foundkey($contact_tag, $mail_tag);
                                     $pattern = sprintf( '/\[(_[a-z]+_)?%s([ \t]+[^]]+)?\]/', preg_quote( esc_html($mail_tag), '/' ) );
                                     $baseTypeRaw = $contact_tag[$found_key]['basetype'];
-                                    $selectTag = '';
                                     if( isset($baseTypeRaw) && ($baseTypeRaw==='checkbox' || $baseTypeRaw==='radio' || $baseTypeRaw==='select') ) {
-                                        if( isset($meta_values["condition-tag"]) && $meta_values["condition-tag"] == esc_html( $mail_tag ) ) { $selectTag = ' selected'; }
-                                        echo '<option value="'.esc_html( $mail_tag ).'"'.$selectTag.'>['.esc_html( $mail_tag ).']</option>';
+                                        $isSelectedTag = ( isset($meta_values["condition-tag"]) && $meta_values["condition-tag"] == esc_html( $mail_tag ) );
+                                        echo '<option value="'.esc_attr( $mail_tag ).'"'.( $isSelectedTag ? ' selected' : '' ).'>['.esc_html( $mail_tag ).']</option>';
                                     }                                
                                 } ?>
                             </select>
@@ -1524,7 +1548,7 @@ if ( is_dir(get_stylesheet_directory()."/pdffonts/") == true ) {
                                 <p>
                                     <input type="submit" name="wp_cf7pdf_update_settings" class="button-primary" value="<?php esc_html_e('Save settings', 'send-pdf-for-contact-form-7'); ?>"/>
                                     <?php if( isset($meta_values['nameaddpdf'.$i]) && file_exists($createDirectory.'/preview-'.sanitize_title($meta_values['nameaddpdf'.$i.'']).'-'.esc_html($idForm).'.pdf') ) { ?>
-                                        <a class="button button-secondary" target="_blank" href="<?php echo esc_url(str_replace($upload_dir['basedir'], $upload_dir['baseurl'], $createDirectory)).'/preview-'.sanitize_title($meta_values['nameaddpdf'.$i.'']).'-'.esc_html($idForm).'.pdf?ver='.esc_html(wp_rand()); ?>" ><?php esc_html_e('Preview your PDF', 'send-pdf-for-contact-form-7'); ?></a>
+                                        <a class="button button-secondary" target="_blank" href="<?php echo esc_url( str_replace($upload_dir['basedir'], $upload_dir['baseurl'], $createDirectory).'/preview-'.sanitize_title($meta_values['nameaddpdf'.$i.'']).'-'.$idForm.'.pdf?ver='.wp_rand() ); ?>" ><?php esc_html_e('Preview your PDF', 'send-pdf-for-contact-form-7'); ?></a>
                                     <?php } ?>
                                 </p>
                             </div>
@@ -1715,7 +1739,7 @@ if ( is_dir(get_stylesheet_directory()."/pdffonts/") == true ) {
                             foreach( $meta_conditionaltags as $fieldName => $condData ) {
                                 if( !empty($condData['operator']) ) {
                                     $opLabel = isset($operatorLabels[$condData['operator']]) ? $operatorLabels[$condData['operator']] : $condData['operator'];
-                                    $condValue = isset($condData['value']) ? esc_attr($condData['value']) : '';
+                                    $condValue = isset($condData['value']) ? (string) $condData['value'] : '';
                         ?>
                         <tr data-field="<?php echo esc_attr($fieldName); ?>" data-operator="<?php echo esc_attr($condData['operator']); ?>" data-value="<?php echo esc_attr($condValue); ?>">
                             <td><code>[if <?php echo esc_html($fieldName); ?>]</code></td>
@@ -1727,7 +1751,7 @@ if ( is_dir(get_stylesheet_directory()."/pdffonts/") == true ) {
                                 <button type="button" class="button cond-remove-btn" data-field="<?php echo esc_attr($fieldName); ?>" title="<?php esc_attr_e('Remove', 'send-pdf-for-contact-form-7'); ?>">&times;</button>
                             </td>
                             <input type="hidden" name="wp_cf7pdf_conditional_name[<?php echo esc_attr($fieldName); ?>][operator]" value="<?php echo esc_attr($condData['operator']); ?>" />
-                            <input type="hidden" name="wp_cf7pdf_conditional_name[<?php echo esc_attr($fieldName); ?>][value]" value="<?php echo $condValue; ?>" />
+                            <input type="hidden" name="wp_cf7pdf_conditional_name[<?php echo esc_attr($fieldName); ?>][value]" value="<?php echo esc_attr($condValue); ?>" />
                         </tr>
                         <?php   }
                             }
@@ -1808,7 +1832,7 @@ if ( is_dir(get_stylesheet_directory()."/pdffonts/") == true ) {
                         <tr>
                             <td width="5%">
                                 <div><?php
-                                        $my_url = admin_url('admin.php?page=wpcf7-send-pdf&amp;idform='.esc_html($_POST['idform']).'&amp;csv=1');
+                                        $my_url = admin_url('admin.php?page=wpcf7-send-pdf&amp;idform='.absint($_POST['idform']).'&amp;csv=1');
                                         $nonce_url = wp_nonce_url( $my_url, 'csv_security' );
                                     ?>
                                     <span class="dashicons dashicons-download"></span> <a href="<?php echo esc_url($nonce_url); ?>" alt="<?php esc_html_e('Export list', 'send-pdf-for-contact-form-7'); ?>" title="<?php esc_html_e('Export list', 'send-pdf-for-contact-form-7'); ?>"><?php esc_html_e('Export list in CSV file', 'send-pdf-for-contact-form-7'); ?></a>

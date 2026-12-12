@@ -16,11 +16,12 @@ function wpcf7pdf_btn_shortcode( $atts ) {
 		), $atts )
 	);
     
-    if( isset($_GET['_wpnonce']) && wp_verify_nonce($_GET['_wpnonce'], 'go_reference') ) {
+    // Lien signé obligatoire (référence + jeton HMAC + expiration) : la référence seule ne suffit plus.
+    $reference = cf7_sendpdf::wpcf7pdf_verify_reference_request();
+    if( false !== $reference ) {
 
-        if( isset($_GET['pdf-reference']) && !empty($_GET['pdf-reference']) ) {
             
-            $infos = cf7_sendpdf::get_byReference(esc_html($_GET['pdf-reference']));
+            $infos = cf7_sendpdf::get_byReference($reference);
 
             if( empty($infos->wpcf7pdf_id_form) ) { 
                 return '';
@@ -55,16 +56,13 @@ function wpcf7pdf_btn_shortcode( $atts ) {
                 }
             }
             
-        } else {
-            return esc_html__('Reference is not available', 'send-pdf-for-contact-form-7');
-        }
     } else {
         return '';
     }
 }
 add_shortcode( 'wpcf7pdf_download', 'wpcf7pdf_btn_shortcode' );
 
-function combine_arr($a, $b) {
+function wpcf7pdf_combine_arr($a, $b) {
 
     $acount = count($a);
     $bcount = count($b);
@@ -87,11 +85,12 @@ function wpcf7pdf_return_data( $atts ) {
 		), $atts )
 	);
     
-    if( isset($_GET['_wpnonce']) && wp_verify_nonce($_GET['_wpnonce'], 'go_reference') ) {
+    // Lien signé obligatoire (référence + jeton HMAC + expiration) : la référence seule ne suffit plus.
+    $reference = cf7_sendpdf::wpcf7pdf_verify_reference_request();
+    if( false !== $reference ) {
 
-        if( isset($_GET['pdf-reference']) && !empty($_GET['pdf-reference']) ) {
 
-            $infos = cf7_sendpdf::get_byReference(esc_html($_GET['pdf-reference']));
+            $infos = cf7_sendpdf::get_byReference($reference);
             if( empty($infos->wpcf7pdf_id_form) ) { 
                 return '';
             } else {
@@ -120,7 +119,7 @@ function wpcf7pdf_return_data( $atts ) {
                         }
                         array_push($lignes, $list);
 
-                        $tabData = combine_arr($entete, $lignes[0]);
+                        $tabData = wpcf7pdf_combine_arr($entete, $lignes[0]);
 
                         if( isset($tag) && $tag!='') {
                             return isset( $tabData[$tag] ) ? esc_html( $tabData[$tag] ) : '';
@@ -135,9 +134,6 @@ function wpcf7pdf_return_data( $atts ) {
                 }
             }           
 
-        } else {
-            return esc_html__('Reference is not available', 'send-pdf-for-contact-form-7');
-        }
     } else {
         return '';
     }

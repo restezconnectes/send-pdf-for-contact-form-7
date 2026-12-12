@@ -20,9 +20,9 @@
             'dev_requirement' => false,
         ),
         'mpdf/mpdf' => array(
-            'pretty_version' => 'v8.3.1',
-            'version' => '8.3.1.0',
-            'reference' => '2a454ec334109911fdb323a284c19dbf3f049810',
+            'pretty_version' => 'v8.3.2',
+            'version' => '8.3.2.0',
+            'reference' => 'd4e195a353fadecac99be69d9458007cc719acc5',
             'type' => 'library',
             'install_path' => __DIR__ . '/../mpdf/mpdf',
             'aliases' => array(),

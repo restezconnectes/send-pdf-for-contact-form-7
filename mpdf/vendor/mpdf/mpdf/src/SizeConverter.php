@@ -2,11 +2,11 @@
 
 namespace Mpdf;
 
-use Psr\Log\LoggerInterface;
+use WPCF7PDF\Vendor\Psr\Log\LoggerInterface;
 use Mpdf\Log\Context as LogContext;
 use Mpdf\PsrLogAwareTrait\PsrLogAwareTrait;
 
-class SizeConverter implements \Psr\Log\LoggerAwareInterface
+class SizeConverter implements \WPCF7PDF\Vendor\Psr\Log\LoggerAwareInterface
 {
 
 	use PsrLogAwareTrait;

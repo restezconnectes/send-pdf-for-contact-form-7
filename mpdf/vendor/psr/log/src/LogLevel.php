@@ -1,6 +1,6 @@
 <?php
 
-namespace Psr\Log;
+namespace WPCF7PDF\Vendor\Psr\Log;
 
 /**
  * Describes log levels.

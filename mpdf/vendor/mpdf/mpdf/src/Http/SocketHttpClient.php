@@ -6,10 +6,10 @@ use Mpdf\Log\Context as LogContext;
 use Mpdf\PsrHttpMessageShim\Response;
 use Mpdf\PsrHttpMessageShim\Stream;
 use Mpdf\PsrLogAwareTrait\PsrLogAwareTrait;
-use Psr\Http\Message\RequestInterface;
-use Psr\Log\LoggerInterface;
+use WPCF7PDF\Vendor\Psr\Http\Message\RequestInterface;
+use WPCF7PDF\Vendor\Psr\Log\LoggerInterface;
 
-class SocketHttpClient implements \Mpdf\Http\ClientInterface, \Psr\Log\LoggerAwareInterface
+class SocketHttpClient implements \Mpdf\Http\ClientInterface, \WPCF7PDF\Vendor\Psr\Log\LoggerAwareInterface
 {
 
 	use PsrLogAwareTrait;
