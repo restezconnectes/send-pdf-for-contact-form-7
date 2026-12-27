@@ -878,7 +878,7 @@ if ( is_dir(get_stylesheet_directory()."/pdffonts/") == true ) {
                             <?php if( isset($idSelectPage) && $idSelectPage > 0) { ?><p><i style="color:#CC0000;"><?php esc_html_e( "I can't redirect to the PDF file because you have chosen a redirection page.", 'send-pdf-for-contact-form-7' ); ?></i></p><?php $meta_values["redirect-to-pdf"]='false'; ?><input type="hidden"  name="wp_cf7pdf_settings[redirect-to-pdf]" value="false" /><?php } ?>
                         </td>
                         <td>
-                            <?php if( ((isset($meta_values["disable-insert"]) && $meta_values["disable-insert"]=='false') || (isset($meta_values["pdf-file-delete"]) && $meta_values["pdf-file-delete"]=='false')) && (isset($meta_values["number-pdf"]) && $meta_values["number-pdf"]==1) ) { ?>
+                            <?php if( empty($meta_values) || ((isset($meta_values["disable-insert"]) && $meta_values["disable-insert"]=='false') || (isset($meta_values["pdf-file-delete"]) && $meta_values["pdf-file-delete"]=='false')) && (isset($meta_values["number-pdf"]) && $meta_values["number-pdf"]==1) ) { ?>
                                 <div>
                                     <div class="switch-field">
                                     <input class="switch_left" type="radio" id="switch_redirect" name="wp_cf7pdf_settings[redirect-to-pdf]" value="true" <?php if( isset($meta_values["redirect-to-pdf"]) && $meta_values["redirect-to-pdf"]=='true') { echo ' checked'; } ?>/>

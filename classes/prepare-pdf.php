@@ -424,8 +424,8 @@ class WPCF7PDF_prepare extends cf7_sendpdf {
 
         } else {
             // On copie l'image ONE PIXEL dans le dossier si il n'existe pas déjà
-            if( file_exists($upload_dir['basedir'] . '/sendpdfcf7_uploads/'.$id.'/onepixel.png')===FALSE) {
-                copy(esc_url(WPCF7PDF_URL.'images/onepixel.png'), esc_url(str_replace($upload_dir['basedir'], $upload_dir['baseurl'], $createDirectory . '/onepixel.png')));
+            if( file_exists($createDirectory . '/onepixel.png')===FALSE) {
+                copy(WPCF7PDF_DIR.'images/onepixel.png', $createDirectory . '/onepixel.png');
             }
             $chemin_final[$name_tags1] = str_replace($upload_dir['basedir'], $upload_dir['baseurl'], $createDirectory . '/onepixel.png');
         }
@@ -447,6 +447,36 @@ class WPCF7PDF_prepare extends cf7_sendpdf {
         }
         $value = wpcf7_superglobal_post( '_wpcf7_free_text_' . $name, '' );
         return is_string( $value ) ? sanitize_text_field( $value ) : '';
+    }
+
+    /**
+     * Valeurs proposées par un champ radio. Un même nom peut être réparti sur plusieurs balises
+     * [radio nom "..."] du formulaire (un bouton par ligne d'un tableau, par exemple).
+     *
+     * @param array  $contact_tag Balises du formulaire.
+     * @param string $name        Nom du champ CF7.
+     * @return array
+     */
+    private static function wpcf7pdf_radio_values( $contact_tag, $name ) {
+        $values = array();
+        foreach ( $contact_tag as $tag ) {
+            if ( $tag['name'] === $name && $tag['basetype'] === 'radio' ) {
+                $values = array_merge( $values, array_values( (array) $tag['values'] ) );
+            }
+        }
+        return $values;
+    }
+
+    /**
+     * Attribut "size" d'un champ texte du PDF. mPDF compte en largeurs d'espace, plus étroites que les lettres,
+     * et coupe la valeur quand le champ est trop court (20 par défaut, soit une dizaine de lettres).
+     *
+     * @param string $value Valeur affichée dans le champ.
+     * @return int
+     */
+    private static function wpcf7pdf_input_size( $value ) {
+        $size = 2 * mb_strwidth( $value, 'UTF-8' ) + (int) preg_match_all( '/\p{Lu}/u', $value ) + 2;
+        return min( 150, max( 20, $size ) );
     }
 
     public static function tags_parser($id, $nameOfPdf, $referenceOfPdf, $contentPdf, $mailcontent = 0, $preview = 0) {
@@ -656,7 +686,7 @@ class WPCF7PDF_prepare extends cf7_sendpdf {
                     $contentPdf = str_replace(esc_html($name_tags[0]), '', $contentPdf);
                 } else {
                     if (isset($meta_values['data_textarea']) && $meta_values['data_textarea']== 'true') {
-                        $contentPdf = str_replace(esc_html($name_tags[0]), '<input type="email" style="max-width:100%;" name="'.$name_tags[1].'" value="'.esc_html($valueTag).'" />', $contentPdf);                        
+                        $contentPdf = str_replace(esc_html($name_tags[0]), '<input type="email" size="'.self::wpcf7pdf_input_size($valueTag).'" style="max-width:100%;" name="'.$name_tags[1].'" value="'.esc_html($valueTag).'" />', $contentPdf);                        
                     } else {
                         $contentPdf = str_replace(esc_html($name_tags[0]), esc_html($valueTag), $contentPdf);
                     }
@@ -758,7 +788,7 @@ class WPCF7PDF_prepare extends cf7_sendpdf {
                     $contentPdf = str_replace(esc_html($name_tags[0]), '', $contentPdf);
                 } else {
                     if (isset($meta_values['data_textarea']) && $meta_values['data_textarea']== 'true') {
-                        $contentPdf = str_replace(esc_html($name_tags[0]), '<input type="text" style="max-width:100%;" name="'.$name_tags[1].'" value="'.esc_html($valueTag).'">', $contentPdf);                        
+                        $contentPdf = str_replace(esc_html($name_tags[0]), '<input type="text" size="'.self::wpcf7pdf_input_size($valueTag).'" style="max-width:100%;" name="'.$name_tags[1].'" value="'.esc_html($valueTag).'">', $contentPdf);                        
                     } else {
                         $contentPdf = str_replace(esc_html($name_tags[0]), esc_html($valueTag), $contentPdf);
                     } 
@@ -888,8 +918,8 @@ class WPCF7PDF_prepare extends cf7_sendpdf {
 
                 $valueRadioTag = wpcf7_mail_replace_tags(esc_html($name_tags[0]));
                 $inputRadio = '';
-                $i = 0;
-                $nb = count($contact_tag[$found_key]['values']);
+                $radioValues = self::wpcf7pdf_radio_values($contact_tag, $name_tags[1]);
+                $nb = count($radioValues);
                 $textFreeText = '';
 
                 // Si un free_text est renseigné, on le remplace dans le PDF
@@ -901,8 +931,8 @@ class WPCF7PDF_prepare extends cf7_sendpdf {
                 if( (isset($meta_values['empty_input']) && $meta_values['empty_input']=='true') ) {
 
                     // Affiche la liste des valeurs retournées par le formulaire
-                    // $valueRadioTag est retourné avec les valeurs et entre virgule. On dissocie cela
-                    $tabValueTag = explode(',', $valueRadioTag);
+                    // Un champ radio n'a qu'une valeur, qui peut contenir des virgules : on ne la découpe pas
+                    $tabValueTag = array( $valueRadioTag );
                     $n = 1;
                     foreach( $tabValueTag as $sendRadioValueTag ) {                        
 
@@ -921,20 +951,17 @@ class WPCF7PDF_prepare extends cf7_sendpdf {
 
                 } else {
 
-                    $tabValueTag = explode(',', $valueRadioTag);
-                    $nb = count($contact_tag[$found_key]['values']);
-                    // Afficher la liste des noms des radio
-                    foreach( $contact_tag[$found_key]['values'] as $idRadio=>$valRadio) {
-            
-                        // Si on affiche les input, radio et radio
-                        if (isset($meta_values['data_input']) && $meta_values['data_input']== 'true') {
+                    // Si on affiche les input : la liste de tous les choix, avec celui du visiteur coché
+                    if (isset($meta_values['data_input']) && $meta_values['data_input']== 'true') {
+
+                        // Choix avant le "|" quand le formulaire utilise des pipes (CEO|sales@example.com)
+                        $rawRadioTag = wpcf7_mail_replace_tags(esc_html('[_raw_'.$name_tags[1].']'));
+
+                        foreach( $radioValues as $idRadio=>$valRadio) {
 
                             $caseChecked = '';
 
-                            if( sanitize_text_field($valueRadioTag)===sanitize_text_field($valRadio) && (strcmp(sanitize_title($valueRadioTag), sanitize_title($valRadio)) === 0 || strcmp(sanitize_title($valueRadioTag), sanitize_title($idRadio)) === 1) ) {
-                                $caseChecked = 'checked="checked"';
-                            }
-                            if( in_array( $valRadio, $tabValueTag ) ) {
+                            if( sanitize_text_field($valRadio)===sanitize_text_field($valueRadioTag) || sanitize_text_field($valRadio)===sanitize_text_field($rawRadioTag) ) {
                                 $caseChecked = 'checked="checked"';
                             }
                             if( ($nb-1) == $idRadio && (self::wpcf7pdf_free_text($name_tags[1])!='') ) {
@@ -948,20 +975,11 @@ class WPCF7PDF_prepare extends cf7_sendpdf {
                                 $inputRadio .= ''.$tagSeparate.'<input type="radio" class="wpcf7-radio" name="text_'.esc_html($name_tags[1].$idRadio).'" value="'.$idRadio.'" '.$caseChecked.' /> '.esc_html($valRadio).''.esc_html($textFreeText).''.$tagSeparateAfter.'';
                             }
 
-                        } else {
-
-                            if( self::wpcf7pdf_free_text($name_tags[1])!='' ) {
-                                $textFreeText = ' '.esc_html(self::wpcf7pdf_free_text($name_tags[1]));
-                                $inputRadio = ''.$tagSeparate.''.esc_html($valueRadioTag).''.$tagSeparateAfter.'';
-                            }
-                            if( sanitize_text_field($valueRadioTag)===sanitize_text_field($valRadio) && (strcmp(sanitize_title($valueRadioTag), sanitize_title($valRadio)) === 0 || strcmp(sanitize_title($valueRadioTag), sanitize_title($idRadio)) === 1) ) {
-                                $inputRadio .= ''.$tagSeparate.''.esc_html($valueRadioTag).''.esc_html($textFreeText).''.$tagSeparateAfter.'';
-                            }
-
                         }
-                        
-                        $i++;
 
+                    // Sinon la valeur envoyée, comme dans l'e-mail (CF7 y ajoute déjà le texte libre)
+                    } else if( $valueRadioTag!='' && $valueRadioTag!==$name_tags[0] ) {
+                        $inputRadio = ''.$tagSeparate.''.esc_html($valueRadioTag).''.$tagSeparateAfter.'';
                     }
                 }
 

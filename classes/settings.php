@@ -93,12 +93,14 @@ class WPCF7PDF_settings extends cf7_sendpdf {
             return false;
         }
 
-        $newTabSettings = self::sanitize_settings_row( $tabSettings, $type );
+        // Les données de $_POST sont "slashées" : wp_kses() doit recevoir le HTML sans slashes, sinon les attributs
+        // (style, colspan...) sont perdus ou altérés. update_post_meta() attend ensuite des données slashées.
+        $newTabSettings = self::sanitize_settings_row( wp_unslash( $tabSettings ), $type );
         if ( $newTabSettings === false ) {
             return false;
         }
 
-        update_post_meta( sanitize_text_field( $idForm ), $nameOption, $newTabSettings );
+        update_post_meta( sanitize_text_field( $idForm ), $nameOption, wp_slash( $newTabSettings ) );
 
         return true;
     }

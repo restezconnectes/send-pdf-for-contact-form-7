@@ -5,7 +5,7 @@ Tags: contact form 7, pdf, send, attachment, form
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.0.3.13
+Stable tag: 1.0.3.14
 License: GPLv3 or later
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
@@ -53,6 +53,21 @@ Yes. If you want, you can support this project here: <a href="https://restezconn
 
 
 == Changelog ==
+
+= 1.0.3.14 =
+* **Security:** improved handling of the generated PDF and CSV files. Updating is strongly recommended.
+* Fix: with the ZIP option, the second email (Mail 2) now receives its own ZIP file
+* Fix: ZIP files are now removed when the option to delete files after sending is enabled
+* Fix: PHP warning and fatal error when generating a PDF, caused by an mPDF file (`DecToGreek.php`) missing from the 1.0.3.13 package
+* Fix: with WordPress 7.2, saving the settings no longer removes inline styles or alters attributes (`colspan`, `width`...) in the PDF templates
+* Fix: backslashes in the templates are kept when importing settings
+* Fix: Contact Form 7 Stripe payments no longer blocked by the plugin; the PDF is now created and the entry saved once, after the payment
+* Fix: `onepixel.png` is copied from the plugin folder instead of being downloaded over HTTPS
+* Fix: radio buttons sharing the same name across several tags, using pipes, or with commas in their value, are now displayed correctly in the PDF
+* Fix: text and email values are no longer cut off in the PDF when the fields are displayed as input boxes
+* Fix: CSV export of all submissions — special characters, separators and accents are kept (Excel compatible), and the download link points to the PDF
+* Fix: opening the PDF after sending works when the PDF name contains form tags, and the PDF opens in the current page if the browser blocks the window
+* Fix: the option to open the PDF after sending is available before the first save of a new form
 
 = 1.0.3.13 =
 * **Security:** Access control — the settings page, submissions listing, CSV export and all actions (save settings, empty table, delete records, empty upload folder, reset temp folder) now require the `manage_options` capability (administrators) instead of Contact Form 7's `edit_posts` (contributors). The capability can be changed with the `wpcf7pdf_modify_capability` filter.

@@ -227,7 +227,7 @@ class WPCF7PDF_generate extends cf7_sendpdf {
         if( isset($meta_values['footer_generate_pdf']) && $meta_values['footer_generate_pdf']!='' ) {
             $footerText = wp_kses(trim($meta_values['footer_generate_pdf']), WPCF7PDF_prepare::wpcf7pdf_autorizeHtml());
             $footerText = str_replace('[reference]', sanitize_text_field($referenceOfPdf), $footerText);
-            $footerText = str_replace('[url-pdf]', esc_url($upload_dir['url'].'/'.$nameOfPdf.'.pdf'), $footerText);
+            $footerText = str_replace('[url-pdf]', esc_url(str_replace($upload_basedir, $upload_baseurl, $createDirectory).'/'.$nameOfPdf.'-'.sanitize_text_field($referenceOfPdf).'.pdf'), $footerText);
             $footerText = str_replace('[date]', $dateField, $footerText);
             $footerText = str_replace('[time]', $timeField, $footerText);
             $mpdf->SetHTMLFooter($footerText, 'E');
@@ -343,23 +343,9 @@ class WPCF7PDF_generate extends cf7_sendpdf {
         } else {
 
             $data = wpcf7_mail_replace_tags( wpautop($data) );
-            if ( isset($meta_values["pdf-forceref"]) && $meta_values["pdf-forceref"] == "true" ) {
-                $mpdf->Output($createDirectory.'/'.esc_html($nameOfPdf).'-'.$referenceOfPdf.'.pdf', 'F');
-            } else {
-                $mpdf->Output($createDirectory.'/'.esc_html($nameOfPdf).'.pdf', 'F');
-            }
-
-            // Je copy le CSV genere
-            $sourceFile = $createDirectory . '/' . esc_html($nameOfPdf) . '.pdf';
-            $destFile = $createDirectory . '/' . esc_html($nameOfPdf) . '-' . $referenceOfPdf . '.pdf';
-            
-            // Conditions pour copier le fichier CSV
-            $fileExists = file_exists($sourceFile);
-            $databseDisabled = empty($meta_values["pdf-disable-insert"]) || $meta_values["pdf-disable-insert"] === "false";
-            
-            if( $fileExists && $databseDisabled ) {
-                copy($sourceFile, $destFile);
-            }
+            // Un seul fichier par envoi, toujours avec la référence dans son nom.
+            // L'option "pdf-forceref" ne change que le nom de la pièce jointe (voir wpcf7pdf_add_attachment()).
+            $mpdf->Output($createDirectory.'/'.esc_html($nameOfPdf).'-'.$referenceOfPdf.'.pdf', 'F');
 
         }
 
@@ -444,11 +430,8 @@ class WPCF7PDF_generate extends cf7_sendpdf {
         if( isset($preview) && $preview == 1 ) {
             $fpCsv = fopen($createDirectory.'/preview-'.esc_html($idForm).'.csv', 'w+'); /* phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen */
         } else {
-            if ( isset($meta_values["pdf-forceref"]) && $meta_values["pdf-forceref"] == "true" ) {
-                $fpCsv = fopen($createDirectory.'/'.$nameOfPdf.'-'.$referenceOfPdf.'.csv', 'w+'); /* phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen */
-            } else { 
-                $fpCsv = fopen($createDirectory.'/'.$nameOfPdf.'.csv', 'w+'); /* phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen */
-            }
+            // Toujours avec la référence dans le nom, comme le PDF
+            $fpCsv = fopen($createDirectory.'/'.esc_html($nameOfPdf).'-'.$referenceOfPdf.'.csv', 'w+'); /* phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen */
         }
         //add BOM to fix UTF-8 in Excel
         fwrite($fpCsv, chr(0xEF) . chr(0xBB) . chr(0xBF)); /* phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite -- same stream as fputcsv() below (no WP_Filesystem equivalent for CSV streams). */
@@ -464,20 +447,6 @@ class WPCF7PDF_generate extends cf7_sendpdf {
         }
         fclose($fpCsv); /* phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose */
 
-        if( isset($preview) && $preview == 0 ) {
-
-            // Je copy le CSV genere
-            $sourceFile = $createDirectory . '/' . esc_html($nameOfPdf) . '.csv';
-            $destFile = $createDirectory . '/' . esc_html($nameOfPdf) . '-' . $referenceOfPdf . '.csv';
-            
-            // Conditions pour copier le fichier CSV
-            $fileExists = file_exists($sourceFile);
-            $databseDisabled = empty($meta_values["pdf-disable-insert"]) || $meta_values["pdf-disable-insert"] === "false";
-            
-            if( $fileExists && $databseDisabled ) {
-                copy($sourceFile, $destFile);
-            }
-        }
         // END GENERATE CSV
 
     }

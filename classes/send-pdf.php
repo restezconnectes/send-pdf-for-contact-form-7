@@ -64,6 +64,8 @@ class cf7_sendpdf {
         //if( !get_option( 'wpcf7pdf_admin_notices' ) ) { add_option( 'wpcf7pdf_admin_notices', array() ); } 
         add_action( 'admin_notices', array( $this, 'wpcf7pdf_notices' ) );      
         add_action( 'wp_loaded', array( __CLASS__, 'wpcf7pdf_hide' ) );
+        // Nettoyage unique des fichiers créés par les versions précédentes
+        add_action( 'wp_loaded', array( __CLASS__, 'wpcf7pdf_cleanup_legacy_files' ) );
 
         // on affiche les scripts footer
         add_action( 'wp_footer', array( $this, 'wpcf7_add_footer' ), 90 );
@@ -85,7 +87,7 @@ class cf7_sendpdf {
                     header("Content-Transfer-Encoding: binary");
                     header('Content-Type: text/csv; charset=utf-8');
                     //header('Content-Length: '. strlen($encoded_csv));
-                    echo esc_html($csv_output);
+                    echo $csv_output; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fichier CSV téléchargé, pas du HTML.
                     exit;
                 }
             }
@@ -518,7 +520,7 @@ class cf7_sendpdf {
                     if ( false === $san ) {
                         $san = array();
                     }
-                    update_post_meta( $target_form_id, '_wp_cf7pdf', $san );
+                    update_post_meta( $target_form_id, '_wp_cf7pdf', wp_slash( $san ) );
                     break;
 
                 case '_wp_cf7pdf_fields':
@@ -536,7 +538,7 @@ class cf7_sendpdf {
                     if ( false === $san || array() === $san ) {
                         delete_post_meta( $target_form_id, $key );
                     } else {
-                        update_post_meta( $target_form_id, $key, $san );
+                        update_post_meta( $target_form_id, $key, wp_slash( $san ) );
                     }
                     break;
 
@@ -549,7 +551,7 @@ class cf7_sendpdf {
                     if ( array() === $san ) {
                         delete_post_meta( $target_form_id, $key );
                     } else {
-                        update_post_meta( $target_form_id, $key, $san );
+                        update_post_meta( $target_form_id, $key, wp_slash( $san ) );
                     }
                     break;
 
@@ -574,7 +576,7 @@ class cf7_sendpdf {
                         if ( false === $san || array() === $san ) {
                             delete_post_meta( $target_form_id, $key );
                         } else {
-                            update_post_meta( $target_form_id, $key, $san );
+                            update_post_meta( $target_form_id, $key, wp_slash( $san ) );
                         }
                     } else {
                         update_post_meta( $target_form_id, $key, sanitize_text_field( (string) $val ) );
@@ -1219,11 +1221,204 @@ class cf7_sendpdf {
         }
 
         // Je crée une image dans le dossier des uploads PDF. onepixel.png remplace l'image si pas d'upload du client
-        if( filter_var( ini_get('allow_url_fopen'), FILTER_VALIDATE_BOOLEAN ) && file_exists($createDirectory.'/onepixel.png')===FALSE) {
-            copy(WPCF7PDF_URL.'images/onepixel.png', $createDirectory . '/onepixel.png');
+        if( file_exists($createDirectory.'/onepixel.png')===FALSE) {
+            copy(WPCF7PDF_DIR.'images/onepixel.png', $createDirectory . '/onepixel.png');
         }
         return $createDirectory;
 
+    }
+
+    /**
+     * Ajoute un fichier généré aux pièces jointes d'un e-mail.
+     * Sur le disque, le fichier porte toujours la référence dans son nom. Sans l'option "pdf-forceref",
+     * le destinataire reçoit la pièce jointe sous son nom court : wp_mail() utilise la clé du tableau
+     * comme nom de fichier (WordPress 6.2+).
+     *
+     * @param array  $attachments Pièces jointes déjà présentes.
+     * @param string $directory   Dossier des fichiers générés.
+     * @param string $name        Nom du fichier, sans référence ni extension.
+     * @param string $reference   Référence nettoyée.
+     * @param string $extension   'pdf' ou 'csv'.
+     * @param bool   $forceRef    Garder la référence dans le nom de la pièce jointe.
+     * @return array
+     */
+    private static function wpcf7pdf_add_attachment( $attachments, $directory, $name, $reference, $extension, $forceRef ) {
+
+        $attachments = (array) $attachments;
+        $path        = $directory . '/' . $name . '-' . $reference . '.' . $extension;
+        $shortName   = $name . '.' . $extension;
+
+        if ( $forceRef || isset( $attachments[ $shortName ] ) ) {
+            $attachments[] = $path;
+        } else {
+            $attachments[ $shortName ] = $path;
+        }
+        return $attachments;
+    }
+
+    /**
+     * Supprime une seule fois les fichiers sans référence laissés par les versions précédentes.
+     * Le travail est découpé par dossier et limité à quelques secondes par requête ; l'option
+     * 'wpcf7pdf_legacy_files' contient les dossiers restants, puis 'done'.
+     */
+    public static function wpcf7pdf_cleanup_legacy_files() {
+
+        $pending = get_option( 'wpcf7pdf_legacy_files' );
+        if ( 'done' === $pending ) {
+            return;
+        }
+
+        $upload_dir = wp_upload_dir( null, false );
+        if ( ! empty( $upload_dir['error'] ) ) {
+            return;
+        }
+        $basedir = wp_normalize_path( $upload_dir['basedir'] );
+
+        // Dossiers où le plugin a pu écrire : uploads, uploads/AAAA/MM et uploads/sendpdfcf7_uploads/*
+        if ( ! is_array( $pending ) ) {
+            $pending = array( '' );
+            foreach ( self::wpcf7pdf_list_directory( $basedir ) as $year ) {
+                if ( preg_match( '/^\d{4}$/', $year ) ) {
+                    foreach ( self::wpcf7pdf_list_directory( $basedir . '/' . $year ) as $month ) {
+                        if ( preg_match( '/^\d{2}$/', $month ) ) {
+                            $pending[] = $year . '/' . $month;
+                        }
+                    }
+                }
+            }
+            foreach ( self::wpcf7pdf_list_directory( $basedir . '/sendpdfcf7_uploads' ) as $folder ) {
+                if ( 'tmp' !== $folder && is_dir( $basedir . '/sendpdfcf7_uploads/' . $folder ) ) {
+                    // Les dossiers du plugin passent en premier
+                    array_unshift( $pending, 'sendpdfcf7_uploads/' . $folder );
+                }
+            }
+        }
+
+        // Noms utilisés par les formulaires, et documents fixes joints aux e-mails (à conserver)
+        $names    = array( 'document-pdf' );
+        $prefixes = array();
+        $keep     = array();
+        $forms    = get_posts( array(
+            'post_type'      => 'wpcf7_contact_form',
+            'post_status'    => 'any',
+            'posts_per_page' => -1,
+            'fields'         => 'ids',
+        ) );
+        foreach ( $forms as $form_id ) {
+            $meta_values = get_post_meta( $form_id, '_wp_cf7pdf', true );
+            if ( ! is_array( $meta_values ) ) {
+                continue;
+            }
+            $name    = ! empty( $meta_values['pdf-name'] ) ? str_replace( ' ', '-', esc_html( trim( $meta_values['pdf-name'] ) ) ) : 'document-pdf';
+            $names[] = $name;
+            if ( ! empty( $meta_values['pdf-add-name'] ) ) {
+                $prefixes[] = $name . '-';
+            }
+            $number = isset( $meta_values['number-pdf'] ) ? (int) $meta_values['number-pdf'] : 1;
+            for ( $i = 2; $i <= $number; $i++ ) {
+                if ( ! empty( $meta_values[ 'nameaddpdf' . $i ] ) ) {
+                    $names[] = sanitize_title( $meta_values[ 'nameaddpdf' . $i ] );
+                }
+            }
+            if ( ! empty( $meta_values['pdf-files-attachments'] ) ) {
+                foreach ( explode( "\n", $meta_values['pdf-files-attachments'] ) as $document ) {
+                    $keep[] = wp_normalize_path( str_replace( $upload_dir['baseurl'], $upload_dir['basedir'], trim( $document ) ) );
+                }
+            }
+        }
+
+        $start = microtime( true );
+        while ( $pending && microtime( true ) - $start < 5 ) {
+
+            $folder    = array_shift( $pending );
+            $directory = '' === $folder ? $basedir : $basedir . '/' . $folder;
+            $ownFolder = 0 === strpos( $folder, 'sendpdfcf7_uploads/' );
+
+            $files = array();
+            foreach ( self::wpcf7pdf_list_directory( $directory ) as $file ) {
+                if ( preg_match( '/^(.+)\.(pdf|csv)$/', $file, $match ) && 0 !== strpos( $file, 'preview-' ) ) {
+                    $files[ $file ] = array( 'name' => $match[1], 'ext' => $match[2], 'copies' => array() );
+                }
+            }
+
+            // Associe à chaque fichier NOM.ext les fichiers NOM-REFERENCE.ext du même dossier
+            foreach ( $files as $file => $infos ) {
+                $offset = 0;
+                while ( false !== ( $dash = strpos( $infos['name'], '-', $offset ) ) ) {
+                    $offset   = $dash + 1;
+                    $original = substr( $infos['name'], 0, $dash ) . '.' . $infos['ext'];
+                    if ( isset( $files[ $original ] ) && preg_match( '/^[A-Za-z0-9_-]{8,40}$/', substr( $infos['name'], $offset ) ) ) {
+                        $files[ $original ]['copies'][] = $file;
+                    }
+                }
+            }
+
+            foreach ( $files as $file => $infos ) {
+
+                $path = $directory . '/' . $file;
+
+                // Nom utilisé par le plugin ?
+                $known = in_array( $infos['name'], $names, true );
+                if ( ! $known && ! preg_match( '/-[A-Za-z0-9]{8,40}$/', $infos['name'] ) ) {
+                    $known = $ownFolder;
+                    foreach ( $prefixes as $prefix ) {
+                        $known = $known || 0 === strpos( $infos['name'], $prefix );
+                    }
+                }
+
+                // Copie identique au fichier avec référence ?
+                $identical = false;
+                foreach ( $infos['copies'] as $copy ) {
+                    if ( filesize( $path ) === filesize( $directory . '/' . $copy ) && md5_file( $path ) === md5_file( $directory . '/' . $copy ) ) {
+                        $identical = true;
+                        break;
+                    }
+                }
+
+                // Deux indices sur trois sont exigés : nom connu, copie identique, contenu généré par le plugin
+                if ( $known && $identical ) {
+                    $legacy = true;
+                } else {
+                    $legacy = ( $known || $identical ) && self::wpcf7pdf_is_generated_file( $path, $infos['ext'] );
+                }
+
+                if ( $legacy && ! in_array( $path, $keep, true )
+                    && ! attachment_url_to_postid( $upload_dir['baseurl'] . '/' . ( '' === $folder ? '' : $folder . '/' ) . $file ) ) {
+                    wp_delete_file( $path );
+                }
+            }
+        }
+
+        update_option( 'wpcf7pdf_legacy_files', $pending ? $pending : 'done' );
+    }
+
+    /**
+     * Contenu d'un dossier (tableau vide si le dossier est absent ou illisible).
+     *
+     * @param string $directory Chemin du dossier.
+     * @return array
+     */
+    private static function wpcf7pdf_list_directory( $directory ) {
+        $list = is_dir( $directory ) && is_readable( $directory ) ? scandir( $directory ) : false;
+        return is_array( $list ) ? array_diff( $list, array( '.', '..' ) ) : array();
+    }
+
+    /**
+     * Reconnaît un fichier généré par le plugin : signature mPDF pour un PDF, BOM UTF-8 pour un CSV.
+     *
+     * @param string $path      Chemin du fichier.
+     * @param string $extension 'pdf' ou 'csv'.
+     * @return bool
+     */
+    private static function wpcf7pdf_is_generated_file( $path, $extension ) {
+        if ( ! is_readable( $path ) ) {
+            return false;
+        }
+        if ( 'csv' === $extension ) {
+            return "\xEF\xBB\xBF" === file_get_contents( $path, false, null, 0, 3 ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- local file.
+        }
+        $content = (string) file_get_contents( $path ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- local file.
+        return false !== strpos( $content, "\0m\0P\0D\0F" ) || false !== strpos( $content, '/Producer (mPDF' );
     }
 
     static function wpcf7pdf_attachments( $tag = null ) {
@@ -1338,6 +1533,10 @@ class cf7_sendpdf {
         $submission = WPCF7_Submission::get_instance();
 
         if($submission) {
+
+            // Paiement Stripe demandé par CF7 : le formulaire sera renvoyé une fois le paiement effectué
+            if ( $submission->is( 'payment_required' ) )
+                return;
 
             // get submission data
             $posted_data = $submission->get_posted_data();
@@ -1554,20 +1753,21 @@ class cf7_sendpdf {
                             $zip->close();
                         }
                         
-                        $components['attachments'][] = $createDirectory.'/'.$nameOfPdf.'-'.sanitize_text_field($referencePDF).'.zip';
+                        $zipFile = $createDirectory.'/'.$nameOfPdf.'-'.sanitize_text_field($referencePDF).'.zip';
+                        if( file_exists($zipFile) ) {
+                            $components['attachments'][$nameOfPdf.'-'.sanitize_text_field($referencePDF).'.zip'] = $zipFile;
+                        }
 
                     } else {
 
-                        // Si la référence est forcée dans les paramètres
-                        if ( isset($meta_values["pdf-forceref"]) && $meta_values["pdf-forceref"] == "true" ) {
-                            $nameOfPdf = $nameOfPdf.'-'.sanitize_text_field($referencePDF);
-                        }
+                        // Si la référence est forcée dans les paramètres, elle apparaît dans le nom des pièces jointes
+                        $forceRef = isset($meta_values["pdf-forceref"]) && $meta_values["pdf-forceref"] == "true";
 
                         // Send PDF
                         if( isset($meta_values["disable-pdf"]) && $meta_values['disable-pdf'] == 'false' ) {
                             if( isset($meta_values["send-attachment"]) && ($meta_values["send-attachment"] == 'sender' OR $meta_values["send-attachment"] == 'both') ) {
                                 
-                                $components['attachments'][] = $createDirectory.'/'.$nameOfPdf.'.pdf';
+                                $components['attachments'] = self::wpcf7pdf_add_attachment($components['attachments'], $createDirectory, $nameOfPdf, $referencePDF, 'pdf', $forceRef);
                                 
                                 // Si plusieurs PDF
                                 if( isset($meta_values["number-pdf"]) && $meta_values["number-pdf"]>1 ) {
@@ -1575,10 +1775,7 @@ class cf7_sendpdf {
                                     for ($i = 2; $i <= $meta_values["number-pdf"]; $i++) {
                                         $addNamePdf = sanitize_title($meta_values['nameaddpdf'.$i.'']);
                                         if( isset($addNamePdf) && $addNamePdf != '') {
-                                            if ( isset($meta_values["pdf-forceref"]) && $meta_values["pdf-forceref"] == "true" ) {
-                                                $addNamePdf = $addNamePdf.'-'.sanitize_text_field($referencePDF);
-                                            }
-                                            $components['attachments'][] = $createDirectory.'/'.$addNamePdf.'.pdf';
+                                            $components['attachments'] = self::wpcf7pdf_add_attachment($components['attachments'], $createDirectory, $addNamePdf, $referencePDF, 'pdf', $forceRef);
                                         }
                                     }
                                 }
@@ -1588,7 +1785,7 @@ class cf7_sendpdf {
                         // SEND CSV
                         if( isset($meta_values["disable-csv"]) && $meta_values['disable-csv'] == 'false' ) {
                             if( isset($meta_values["send-attachment2"]) && ($meta_values["send-attachment2"] == 'sender' OR $meta_values["send-attachment2"] == 'both') ) {
-                                $components['attachments'][] = $createDirectory.'/'.$nameOfPdf.'.csv';
+                                $components['attachments'] = self::wpcf7pdf_add_attachment($components['attachments'], $createDirectory, $nameOfPdf, $referencePDF, 'csv', $forceRef);
                             }
                         }
                     
@@ -1625,12 +1822,12 @@ class cf7_sendpdf {
                             // Ajout des fichiers.
                             if( isset($meta_values["disable-pdf"]) && $meta_values['disable-pdf'] == 'false' ) {
                                 if( isset($meta_values["send-attachment"]) && ($meta_values["send-attachment"] == 'recipient' OR $meta_values["send-attachment"] == 'both') ) {
-                                    $zip->addFile($createDirectory.'/'.$nameOfPdf.'.pdf', $nameOfPdf.'.pdf');
+                                    $zip->addFile($createDirectory.'/'.$nameOfPdf.'-'.$referencePDF.'.pdf', $nameOfPdf.'.pdf');
                                 }
                             }
                             if( isset($meta_values["disable-csv"]) && $meta_values['disable-csv'] == 'false' ) {
                                 if( isset($meta_values["send-attachment2"]) && ($meta_values["send-attachment2"] == 'recipient' OR $meta_values["send-attachment2"] == 'both') ) {
-                                    $zip->addFile($createDirectory.'/'.$nameOfPdf.'.csv', $nameOfPdf.'.csv');
+                                    $zip->addFile($createDirectory.'/'.$nameOfPdf.'-'.$referencePDF.'.csv', $nameOfPdf.'.csv');
                                 }
                             }
                             if( isset($meta_values["send-attachment3"]) && ($meta_values["send-attachment3"] == 'recipient' OR $meta_values["send-attachment3"] == 'both') ) {
@@ -1652,29 +1849,28 @@ class cf7_sendpdf {
                             $zip->close();
                         }
                         
-                        $components['attachments'][] = $createDirectory.'/'.$nameOfPdf.'-'.sanitize_text_field($referencePDF).'.zip';
+                        // Le ZIP propre au second e-mail (son contenu peut différer de celui du premier)
+                        $zipFile = $createDirectory.'/'.$nameOfPdf.'-2'.sanitize_text_field($referencePDF).'.zip';
+                        if( file_exists($zipFile) ) {
+                            $components['attachments'][$nameOfPdf.'-'.sanitize_text_field($referencePDF).'.zip'] = $zipFile;
+                        }
 
                     } else {
 
-                        // Si la référence est forcée dans les paramètres
-                        if ( isset($meta_values["pdf-forceref"]) && $meta_values["pdf-forceref"] == "true" ) {
-                            $nameOfPdf = $nameOfPdf.'-'.sanitize_text_field($referencePDF);
-                        }
+                        // Si la référence est forcée dans les paramètres, elle apparaît dans le nom des pièces jointes
+                        $forceRef = isset($meta_values["pdf-forceref"]) && $meta_values["pdf-forceref"] == "true";
 
                         // Send PDF
                         if( isset($meta_values["disable-pdf"]) && $meta_values['disable-pdf'] == 'false' ) {
                             if( isset($meta_values["send-attachment"]) && ($meta_values["send-attachment"] == 'recipient' OR $meta_values["send-attachment"] == 'both') ) {
-                                $components['attachments'][] = $createDirectory.'/'.$nameOfPdf.'.pdf';
+                                $components['attachments'] = self::wpcf7pdf_add_attachment($components['attachments'], $createDirectory, $nameOfPdf, $referencePDF, 'pdf', $forceRef);
                                 // Si plusieurs PDF
                                 if( isset($meta_values["number-pdf"]) && $meta_values["number-pdf"]>1 ) {
 
                                     for ($i = 2; $i <= $meta_values["number-pdf"]; $i++) {
                                         $addNamePdf = sanitize_title($meta_values['nameaddpdf'.$i.'']);
                                         if( isset($addNamePdf) && $addNamePdf != '') {
-                                            if ( isset($meta_values["pdf-forceref"]) && $meta_values["pdf-forceref"] == "true" ) {
-                                                $addNamePdf = $addNamePdf.'-'.sanitize_text_field($referencePDF);
-                                            }
-                                            $components['attachments'][] = $createDirectory.'/'.$addNamePdf.'.pdf';
+                                            $components['attachments'] = self::wpcf7pdf_add_attachment($components['attachments'], $createDirectory, $addNamePdf, $referencePDF, 'pdf', $forceRef);
                                         }
                                     }
                                 }
@@ -1684,7 +1880,7 @@ class cf7_sendpdf {
                         // SEND CSV
                         if( isset($meta_values["disable-csv"]) && $meta_values['disable-csv'] == 'false' ) {
                             if( isset($meta_values["send-attachment2"]) && ($meta_values["send-attachment2"] == 'recipient' OR $meta_values["send-attachment2"] == 'both') ) {
-                                $components['attachments'][] = $createDirectory.'/'.$nameOfPdf.'.csv';
+                                $components['attachments'] = self::wpcf7pdf_add_attachment($components['attachments'], $createDirectory, $nameOfPdf, $referencePDF, 'csv', $forceRef);
                             }
                         }
                     
@@ -1795,9 +1991,6 @@ class cf7_sendpdf {
 
                 // Si fichier PDF activé, on les suprime disable-pdf
                 if( isset($meta_values["disable-pdf"]) && $meta_values['disable-pdf'] == 'false') {
-                    if( file_exists($createPathDirectory.'/'.$nameOfPdf.'.pdf') ) {
-                        wp_delete_file($createPathDirectory.'/'.$nameOfPdf.'.pdf');
-                    } 
                     if( file_exists($createPathDirectory.'/'.$nameOfPdf.'-'.$referencePDF.'.pdf') ) {
                         wp_delete_file($createPathDirectory.'/'.$nameOfPdf.'-'.$referencePDF.'.pdf');
                     }
@@ -1809,18 +2002,12 @@ class cf7_sendpdf {
                             if( file_exists($createPathDirectory.'/'.$addNamePdf.'-'.$referencePDF.'.pdf') ) {
                                 wp_delete_file($createPathDirectory.'/'.$addNamePdf.'-'.$referencePDF.'.pdf');
                             }
-                            if( file_exists($createPathDirectory.'/'.$addNamePdf.'.pdf') ) {
-                                wp_delete_file($createPathDirectory.'/'.$addNamePdf.'.pdf');
-                            }
                         }
                     }
                 }
 
                 // Si fichier CSV activé, on les suprime
                 if( isset($meta_values["disable-csv"]) && $meta_values['disable-csv'] == 'false') {
-                    if( file_exists($createPathDirectory.'/'.$nameOfPdf.'.csv') ) {
-                        wp_delete_file($createPathDirectory.'/'.$nameOfPdf.'.csv');
-                    }
                     if( file_exists($createPathDirectory.'/'.$nameOfPdf.'-'.$referencePDF.'.csv') ) {
                         wp_delete_file($createPathDirectory.'/'.$nameOfPdf.'-'.$referencePDF.'.csv');
                     }
@@ -1828,8 +2015,12 @@ class cf7_sendpdf {
                 
                 // Si ZIP activé, on les suprime
                 if( isset($meta_values["pdf-to-zip"]) && $meta_values['pdf-to-zip'] == 'true') {
-                    if( file_exists($createPathDirectory.'/'.$nameOfPdf.'.zip') ) {
-                        wp_delete_file($createPathDirectory.'/'.$nameOfPdf.'.zip');
+                    // Un ZIP par e-mail : NOM-REFERENCE.zip et NOM-2REFERENCE.zip
+                    foreach ( array( '-', '-2' ) as $separator ) {
+                        $zipFile = $createPathDirectory.'/'.$nameOfPdf.$separator.$referencePDF.'.zip';
+                        if( file_exists($zipFile) ) {
+                            wp_delete_file($zipFile);
+                        }
                     }
                 }
 
@@ -1873,6 +2064,7 @@ class cf7_sendpdf {
         if(get_option('wpcf7pdf_version')) { delete_option('wpcf7pdf_version'); }
         if(get_option('wpcf7pdf_path_temp')) { delete_option('wpcf7pdf_path_temp'); }
         if(get_option('wpcf7pdf_admin_notices')) { delete_option('wpcf7pdf_admin_notices'); }
+        delete_option('wpcf7pdf_legacy_files');
     }
 
     static function wpcf7pdf_uninstall() {
@@ -1882,6 +2074,7 @@ class cf7_sendpdf {
         if(get_option('wpcf7pdf_version')) { delete_option('wpcf7pdf_version'); }
         if(get_option('wpcf7pdf_path_temp')) { delete_option('wpcf7pdf_path_temp'); }
         if(get_option('wpcf7pdf_admin_notices')) { delete_option('wpcf7pdf_admin_notices'); }
+        delete_option('wpcf7pdf_legacy_files');
         
         $allposts = get_posts( 'numberposts=-1&post_type=wpcf7_contact_form&post_status=any' );
         foreach( $allposts as $postinfo ) {
@@ -1910,15 +2103,10 @@ class cf7_sendpdf {
     function wpcf7_export_csv($idform) {
 
         $meta_fields = get_post_meta( intval($idform), '_wp_cf7pdf_fields', true );
-        //$nameOfPdf = $this->wpcf7pdf_name_pdf($idform);
-        $nameOfPdf = get_transient('pdf_name');
-        $upload_dir = wp_upload_dir();
-        $createDirectory = $this->wpcf7pdf_folder_uploads($idform);
-        $createDirectory = str_replace($upload_dir['basedir'], $upload_dir['baseurl'], $createDirectory);
             
-        if( isset($meta_values['csv-separate']) && $meta_values['csv-separate']!='') { $separateur = esc_html($meta_values['csv-separate']); } else { $separateur = ";"; }
-        
-        if( isset($meta_fields) ) {
+        $separateur = ";";
+
+        if( is_array($meta_fields) ) {
 
             $csv_output = '';
             $entete = array("download", "reference", "date");
@@ -1945,9 +2133,10 @@ class cf7_sendpdf {
                         continue;
                     }
 
-                    array_push($list, $createDirectory.'/'.$nameOfPdf.'-'.$pdfData[0].'.pdf');
+                    array_push($list, $pdfList->wpcf7pdf_files); // URL du PDF enregistrée avec la soumission
                     foreach($pdfData as $data) {
-                        $data = html_entity_decode($data);
+                        $data = html_entity_decode((string) $data, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                        $data = str_replace(array("<br />", "\r\n", "\n"), " ", $data);
                         array_push($list, $data);
                     }
                     
@@ -1957,11 +2146,16 @@ class cf7_sendpdf {
             }
 
             // Affichage de la ligne de titre, terminée par un retour chariot
-            $csv_output .= implode($separateur, $entete)."\r\n";
-
+            // fputcsv() met entre guillemets les valeurs qui contiennent le séparateur ou des guillemets
+            $fpCsv = fopen('php://temp', 'w+'); /* phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen */
+            fputcsv($fpCsv, $entete, $separateur, '"', ''); /* phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fputcsv */
             foreach( $lignes as $ligne ) {
-                 $csv_output .= implode($separateur, $ligne)."\r\n";
+                fputcsv($fpCsv, $ligne, $separateur, '"', ''); /* phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fputcsv */
             }
+            rewind($fpCsv);
+            // BOM : Excel lit alors les accents correctement
+            $csv_output = chr(0xEF) . chr(0xBB) . chr(0xBF) . stream_get_contents($fpCsv);
+            fclose($fpCsv); /* phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose */
 
             return $csv_output;
         }
@@ -2039,6 +2233,14 @@ class cf7_sendpdf {
             if( $displayAddEventList == 1 ) {
             ?>
 
+    // Ouvre le PDF ; si le navigateur bloque la fenêtre, il s'affiche dans la page en cours
+    function wpcf7pdf_open( url, name, features ) {
+        var pdfWindow = window.open( url, name, features );
+        if ( ! pdfWindow ) {
+            window.location.href = url;
+        }
+    }
+
     document.addEventListener( 'wpcf7mailsent', function( event ) {
        
         // Fonction sanitize champs du formulaire
@@ -2098,16 +2300,16 @@ class cf7_sendpdf {
             }   let text = valuefield;
                 <?php 
                 // Si on ne redirige pas sur une page, on construit la redirection 
-                if( isset($meta_values['page_next']) && $meta_values['page_next']=='' ) { 
+                if( empty($meta_values['page_next']) ) { 
                     // Si on redirige sur une popup
                     if( (isset($meta_values["redirect-to-pdf"]) && $meta_values["redirect-to-pdf"] == 'true') && (isset($meta_values["redirect-window"]) && $meta_values["redirect-window"] == 'popup') ) { ?>
 
-                window.open('<?php echo esc_url(str_replace($upload_dir['basedir'], $upload_dir['baseurl'], $createDirectory)); ?>/<?php echo esc_html($singleNamePDF); ?>' + text + '-' + reference + '.pdf?ver=<?php echo esc_html(wp_rand()); ?>','text','menubar=no, status=no, scrollbars=yes, menubar=no, width=600, height=900');
+                wpcf7pdf_open('<?php echo esc_url(str_replace($upload_dir['basedir'], $upload_dir['baseurl'], $createDirectory)); ?>/<?php echo esc_html($singleNamePDF); ?>' + text + '-' + reference + '.pdf?ver=<?php echo esc_html(wp_rand()); ?>','text','menubar=no, status=no, scrollbars=yes, menubar=no, width=600, height=900');
 
                 <?php } else if( (isset($meta_values["redirect-to-pdf"]) && $meta_values["redirect-to-pdf"] == 'true') && (isset($meta_values["number-pdf"]) && $meta_values["number-pdf"]==1) ) { ?>
                 // Si option réglée sur nouvelle fenêtre mais avec des tags dans le nom du PDF
                 var location = '<?php echo esc_url(str_replace($upload_dir['basedir'], $upload_dir['baseurl'], $createDirectory)); ?>/<?php echo esc_html($singleNamePDF); ?>' + text + '-' + reference + '.pdf?ver=<?php echo esc_html(wp_rand()); ?>';
-                window.open(location, text, '<?php echo esc_html($targetPDF); ?>');
+                wpcf7pdf_open(location, text, '<?php echo esc_html($targetPDF); ?>');
 
                 <?php } } ?>
            
@@ -2118,12 +2320,12 @@ class cf7_sendpdf {
 
         if( (isset($meta_values["redirect-to-pdf"]) && $meta_values["redirect-to-pdf"] == 'true' ) && (isset($meta_values["redirect-window"]) && $meta_values["redirect-window"] == 'popup') ) { ?>
         // Si popup
-        window.open('<?php echo esc_url($urlRredirectPDF); ?>-' + reference + '.pdf?ver=<?php echo esc_html(wp_rand()); ?>', '<?php echo esc_html($singleNamePDF); ?>','menubar=no, status=no, scrollbars=yes, menubar=no, width=600, height=900');
+        wpcf7pdf_open('<?php echo esc_url($urlRredirectPDF); ?>-' + reference + '.pdf?ver=<?php echo esc_html(wp_rand()); ?>', '<?php echo esc_html($singleNamePDF); ?>','menubar=no, status=no, scrollbars=yes, menubar=no, width=600, height=900');
         
         <?php } else if( (isset($meta_values["redirect-to-pdf"]) && $meta_values["redirect-to-pdf"] == 'true') && (isset($meta_values["number-pdf"]) && $meta_values["number-pdf"]==1) ) { ?>
         // Si option réglée sur nouvelle fenêtre
         var location = '<?php echo esc_url($urlRredirectPDF); ?>-' + reference + '.pdf?ver=<?php echo esc_html(wp_rand()); ?>'; 
-        window.open(location, '<?php echo esc_html($singleNamePDF); ?>', '<?php echo esc_html($targetPDF); ?>');
+        wpcf7pdf_open(location, '<?php echo esc_html($singleNamePDF); ?>', '<?php echo esc_html($targetPDF); ?>');
         
         <?php } 
 
@@ -2162,10 +2364,22 @@ class cf7_sendpdf {
 <?php } ?>
 
     document.addEventListener( 'wpcf7submit', function( event ) {
+        // Paiement Stripe : CF7 renvoie le même formulaire après le paiement et vérifie que ses données n'ont pas changé
+        if ( event.detail && 'payment_required' === event.detail.status ) {
+            return;
+        }
         var uniqueId = wpcf7_unique_id(3);
         jQuery('input[name="wpcf7cfpdf_hidden_reference"]').val( uniqueId );
         
     }, false );
+
+    // La page peut venir d'un cache : chaque affichage reçoit sa propre référence
+    ( function() {
+        var references = document.querySelectorAll( 'input[name="wpcf7cfpdf_hidden_reference"]' );
+        for ( var i = 0; i < references.length; i++ ) {
+            references[i].value = wpcf7_unique_id();
+        }
+    } )();
     
 </script>
 <!-- END :: Send PDF for CF7 -->
