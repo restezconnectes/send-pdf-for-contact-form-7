@@ -621,14 +621,10 @@ jQuery(document).ready(function() {
 					</tr>
 					<tr>
 						<td><?php esc_html_e( 'Number of PDF file?', 'send-pdf-for-contact-form-7' ); ?></td>
-						<td><input type="number" id="quantity" name="wp_cf7pdf_settings[number-pdf]" min="1" max="5" class="wpcf7-form-field" value="
-						<?php
-						if ( empty( $meta_values['number-pdf'] ) ) {
+						<td><input type="number" id="quantity" name="wp_cf7pdf_settings[number-pdf]" min="1" max="5" class="wpcf7-form-field" value="<?php if ( empty( $meta_values['number-pdf'] ) ) {
 							echo '1';
 						} elseif ( isset( $meta_values['number-pdf'] ) && $meta_values['number-pdf'] >= 1 ) {
-							echo esc_html( $meta_values['number-pdf'] ); }
-						?>
-						">
+							echo esc_html( $meta_values['number-pdf'] ); } ?>">
 						</td>
 					</tr>
 					<tr>
@@ -768,14 +764,10 @@ jQuery(document).ready(function() {
 						<td><?php esc_html_e( 'Change CSV separator', 'send-pdf-for-contact-form-7' ); ?><br />
 							<p><i><?php esc_html_e( "By defaut it's separated by commas", 'send-pdf-for-contact-form-7' ); ?></i></p>
 						</td>
-						<td><input size="3" type= "text" name="wp_cf7pdf_settings[csv-separate]" class="wpcf7-form-field" value="
-							<?php
-							if ( isset( $meta_values['csv-separate'] ) && ! empty( $meta_values['csv-separate'] ) ) {
+						<td><input size="3" type= "text" name="wp_cf7pdf_settings[csv-separate]" class="wpcf7-form-field" value="<?php if ( isset( $meta_values['csv-separate'] ) && ! empty( $meta_values['csv-separate'] ) ) {
 								echo esc_html( $meta_values['csv-separate'] );
 							} else {
-								echo ','; }
-							?>
-						" /></td>
+								echo ','; } ?>" /></td>
 					</tr>
 
 					<?php } ?>
@@ -803,20 +795,12 @@ jQuery(document).ready(function() {
 
 						</td>
 						<td>
-							<input type= "text" class="wpcf7-form-field" name="wp_cf7pdf_settings[pdf-name]" value="
-							<?php
-							if ( isset( $meta_values['pdf-name'] ) && ! empty( $meta_values['pdf-name'] ) ) {
+							<input type= "text" class="wpcf7-form-field" name="wp_cf7pdf_settings[pdf-name]" value="<?php if ( isset( $meta_values['pdf-name'] ) && ! empty( $meta_values['pdf-name'] ) ) {
 								echo esc_html( str_replace( ' ', '', $meta_values['pdf-name'] ) );
 							} else {
-								echo esc_html( 'document-pdf' ); }
-							?>
-							">.pdf<br /><br /><br />
-							<input type="text" class="wpcf7-form-field" size="30" name="wp_cf7pdf_settings[pdf-add-name]" value="
-							<?php
-							if ( isset( $meta_values['pdf-add-name'] ) && ! empty( $meta_values['pdf-add-name'] ) ) {
-								echo esc_html( $meta_values['pdf-add-name'] ); }
-							?>
-							" />
+								echo esc_html( 'document-pdf' ); } ?>">.pdf<br /><br /><br />
+							<input type="text" class="wpcf7-form-field" size="30" name="wp_cf7pdf_settings[pdf-add-name]" value="<?php if ( isset( $meta_values['pdf-add-name'] ) && ! empty( $meta_values['pdf-add-name'] ) ) {
+								echo esc_html( $meta_values['pdf-add-name'] ); } ?>" />
 						</td>
 
 					</tr>
@@ -900,12 +884,8 @@ jQuery(document).ready(function() {
 							</i>)</p>
 						</td>
 						<td>
-						<input type="text" name="wp_cf7pdf_settings[pdf-uploads-customname]" value="
-						<?php
-						if ( isset( $meta_values['pdf-uploads-customname'] ) && ! empty( $meta_values['pdf-uploads-customname'] ) ) {
-							echo esc_html( $meta_values['pdf-uploads-customname'] ); }
-						?>
-						" />
+						<input type="text" name="wp_cf7pdf_settings[pdf-uploads-customname]" value="<?php if ( isset( $meta_values['pdf-uploads-customname'] ) && ! empty( $meta_values['pdf-uploads-customname'] ) ) {
+							echo esc_html( $meta_values['pdf-uploads-customname'] ); } ?>" />
 						</td>
 					</tr>
 					<tr>
@@ -967,12 +947,8 @@ jQuery(document).ready(function() {
 					</tr>
 					<tr><td colspan="2"><hr style="background-color: <?php echo esc_html( $colors[2] ); ?>; height: 1px; border: 0;"></td></tr>
 					<tr>
-						<td><?php esc_html_e( 'Other files attachments?', 'send-pdf-for-contact-form-7' ); ?><p>(<i><?php esc_html_e( 'Enter one URL file by line', 'send-pdf-for-contact-form-7' ); ?></i>)</p><textarea class="wpcf7-form-field" cols="100%" rows="5" name="wp_cf7pdf_settings[pdf-files-attachments]">
-						<?php
-						if ( isset( $meta_values['pdf-files-attachments'] ) ) {
-							echo esc_textarea( $meta_values['pdf-files-attachments'] ); }
-						?>
-						</textarea>
+						<td><?php esc_html_e( 'Other files attachments?', 'send-pdf-for-contact-form-7' ); ?><p>(<i><?php esc_html_e( 'Enter one URL file by line', 'send-pdf-for-contact-form-7' ); ?></i>)</p><textarea class="wpcf7-form-field" cols="100%" rows="5" name="wp_cf7pdf_settings[pdf-files-attachments]"><?php if ( isset( $meta_values['pdf-files-attachments'] ) ) {
+							echo esc_textarea( $meta_values['pdf-files-attachments'] ); } ?></textarea>
 						</td>
 					</tr>
 					<tr>
@@ -1463,34 +1439,22 @@ jQuery(document).ready(function() {
 					
 					<tr>
 						<td><?php esc_html_e( 'Maximum number of characters for password?', 'send-pdf-for-contact-form-7' ); ?><p><i><?php esc_html_e( 'By default : 12', 'send-pdf-for-contact-form-7' ); ?></i></p></td>
-						<td><input type="text" size="3" class="wpcf7-form-field" name="wp_cf7pdf_settings[protect_password_nb]" value="
-						<?php
-						if ( isset( $meta_values['protect_password_nb'] ) && $meta_values['protect_password_nb'] != '' && is_numeric( $meta_values['protect_password_nb'] ) ) {
+						<td><input type="text" size="3" class="wpcf7-form-field" name="wp_cf7pdf_settings[protect_password_nb]" value="<?php if ( isset( $meta_values['protect_password_nb'] ) && $meta_values['protect_password_nb'] != '' && is_numeric( $meta_values['protect_password_nb'] ) ) {
 							echo esc_html( $meta_values['protect_password_nb'] );
 						} else {
-							echo esc_html( $nbPassword ); }
-						?>
-						" /></td>
+							echo esc_html( $nbPassword ); } ?>" /></td>
 					</tr>
 
 					<tr>
 						<td><?php esc_html_e( 'Or enter your unique password for all PDF files.', 'send-pdf-for-contact-form-7' ); ?></td>
-						<td><input type="text" class="wpcf7-form-field" name="wp_cf7pdf_settings[protect_password]" value="
-						<?php
-						if ( isset( $meta_values['protect_password'] ) && $meta_values['protect_password'] != '' ) {
-							echo esc_html( stripslashes( $meta_values['protect_password'] ) ); }
-						?>
-						" /></td>
+						<td><input type="text" class="wpcf7-form-field" name="wp_cf7pdf_settings[protect_password]" value="<?php if ( isset( $meta_values['protect_password'] ) && $meta_values['protect_password'] != '' ) {
+							echo esc_html( stripslashes( $meta_values['protect_password'] ) ); } ?>" /></td>
 					</tr>
 
 					<tr>
 						<td><?php esc_html_e( 'Or choose a tag for password for each PDF files.', 'send-pdf-for-contact-form-7' ); ?><p><i><?php esc_html_e( 'Like: [tag]', 'send-pdf-for-contact-form-7' ); ?></i></p></td>
-						<td><input type="text" class="wpcf7-form-field" name="wp_cf7pdf_settings[protect_password_tag]" value="
-						<?php
-						if ( isset( $meta_values['protect_password_tag'] ) && $meta_values['protect_password_tag'] != '' ) {
-							echo esc_html( $meta_values['protect_password_tag'] ); }
-						?>
-						" /></td>
+						<td><input type="text" class="wpcf7-form-field" name="wp_cf7pdf_settings[protect_password_tag]" value="<?php if ( isset( $meta_values['protect_password_tag'] ) && $meta_values['protect_password_tag'] != '' ) {
+							echo esc_html( $meta_values['protect_password_tag'] ); } ?>" /></td>
 					</tr>
 
 					<tr>
@@ -1547,12 +1511,8 @@ jQuery(document).ready(function() {
 						<td style="width: 60%;">
 							<h3 class="hndle"><span class="dashicons dashicons-format-image"></span>&nbsp;&nbsp;<?php esc_html_e( 'Image header', 'send-pdf-for-contact-form-7' ); ?></h3>
 							<?php esc_html_e( 'Enter a URL or upload an image:', 'send-pdf-for-contact-form-7' ); ?><br />
-							<input id="upload_image" size="80%" class="wpcf7-form-field" name="wp_cf7pdf_settings[image]" value="
-							<?php
-							if ( isset( $meta_values['image'] ) ) {
-								echo esc_url( $meta_values['image'] ); }
-							?>
-							" type="text" /> <a href="#" id="upload_image_button" class="button" OnClick="this.blur();"><span> <?php esc_html_e( 'Select or Upload your picture', 'send-pdf-for-contact-form-7' ); ?> </span></a> <br />
+							<input id="upload_image" size="80%" class="wpcf7-form-field" name="wp_cf7pdf_settings[image]" value="<?php if ( isset( $meta_values['image'] ) ) {
+								echo esc_url( $meta_values['image'] ); } ?>" type="text" /> <a href="#" id="upload_image_button" class="button" OnClick="this.blur();"><span> <?php esc_html_e( 'Select or Upload your picture', 'send-pdf-for-contact-form-7' ); ?> </span></a> <br />
 							<div style="margin-top:0.8em;">
 								<select name="wp_cf7pdf_settings[image-alignment]" class="wpcf7-form-field">
 									<option value="left" 
@@ -1574,19 +1534,11 @@ jQuery(document).ready(function() {
 									?>
 									><?php esc_html_e( 'Right', 'send-pdf-for-contact-form-7' ); ?></option>
 								</select>
-								<?php esc_html_e( 'Size', 'send-pdf-for-contact-form-7' ); ?> <input type="text" class="wpcf7-form-field" size="3" name="wp_cf7pdf_settings[image-width]" value="
-								<?php
-								if ( isset( $meta_values['image-width'] ) ) {
+								<?php esc_html_e( 'Size', 'send-pdf-for-contact-form-7' ); ?> <input type="text" class="wpcf7-form-field" size="3" name="wp_cf7pdf_settings[image-width]" value="<?php if ( isset( $meta_values['image-width'] ) ) {
 									echo esc_html( $meta_values['image-width'] );
 								} else {
-									echo '150'; }
-								?>
-								" />&nbsp;X&nbsp;<input type="text" class="wpcf7-form-field" name="wp_cf7pdf_settings[image-height]" size="3" value="
-			<?php
-			if ( isset( $meta_values['image-height'] ) ) {
-				echo esc_html( $meta_values['image-height'] ); }
-			?>
-" />px<br /><br />
+									echo '150'; } ?>" />&nbsp;X&nbsp;<input type="text" class="wpcf7-form-field" name="wp_cf7pdf_settings[image-height]" size="3" value="<?php if ( isset( $meta_values['image-height'] ) ) {
+				echo esc_html( $meta_values['image-height'] ); } ?>" />px<br /><br />
 								
 								<div><?php esc_html_e( 'Display header on each page?', 'send-pdf-for-contact-form-7' ); ?>
 									<div class="switch-field-mini">
@@ -1605,25 +1557,17 @@ jQuery(document).ready(function() {
 										/>
 										<label for="switch_page_header_no"><?php esc_html_e( 'No', 'send-pdf-for-contact-form-7' ); ?></label>
 									</div><br />
-									<?php esc_html_e( 'Margin Bottom Header', 'send-pdf-for-contact-form-7' ); ?> <input type="text" size="4" class="wpcf7-form-field" name="wp_cf7pdf_settings[margin_bottom_header]" value="
-									<?php
-									if ( isset( $meta_values['margin_bottom_header'] ) && $meta_values['margin_bottom_header'] != '' ) {
+									<?php esc_html_e( 'Margin Bottom Header', 'send-pdf-for-contact-form-7' ); ?> <input type="text" size="4" class="wpcf7-form-field" name="wp_cf7pdf_settings[margin_bottom_header]" value="<?php if ( isset( $meta_values['margin_bottom_header'] ) && $meta_values['margin_bottom_header'] != '' ) {
 										echo esc_html( $meta_values['margin_bottom_header'] );
 									} else {
-										echo esc_html( $marginBottomHeader ); }
-									?>
-									" />                            
+										echo esc_html( $marginBottomHeader ); } ?>" />                            
 								</div>
 							</div>
 
 							<h3 class="hndle"><span class="dashicons dashicons-images-alt2"></span>&nbsp;&nbsp;<?php esc_html_e( 'Image Background', 'send-pdf-for-contact-form-7' ); ?></h3>
 							<?php esc_html_e( 'Enter a URL or upload an image:', 'send-pdf-for-contact-form-7' ); ?><br />
-							<input id="upload_background" size="80%" class="wpcf7-form-field" name="wp_cf7pdf_settings[image_background]" value="
-							<?php
-							if ( isset( $meta_values['image_background'] ) && ! empty( $meta_values['image_background'] ) ) {
-								echo esc_url( $meta_values['image_background'] ); }
-							?>
-							" type="text" /> <a href="#" id="upload_image_background" class="button" OnClick="this.blur();"><span> <?php esc_html_e( 'Select or Upload your picture', 'send-pdf-for-contact-form-7' ); ?> </span></a><br /><small><?php esc_html_e( 'Example for demo:', 'send-pdf-for-contact-form-7' ); ?> <a href="<?php echo esc_url( plugins_url( '../images/background.jpg', __FILE__ ) ); ?>" target="_blank"><?php esc_html_e( 'here', 'send-pdf-for-contact-form-7' ); ?></a></small><br />
+							<input id="upload_background" size="80%" class="wpcf7-form-field" name="wp_cf7pdf_settings[image_background]" value="<?php if ( isset( $meta_values['image_background'] ) && ! empty( $meta_values['image_background'] ) ) {
+								echo esc_url( $meta_values['image_background'] ); } ?>" type="text" /> <a href="#" id="upload_image_background" class="button" OnClick="this.blur();"><span> <?php esc_html_e( 'Select or Upload your picture', 'send-pdf-for-contact-form-7' ); ?> </span></a><br /><small><?php esc_html_e( 'Example for demo:', 'send-pdf-for-contact-form-7' ); ?> <a href="<?php echo esc_url( plugins_url( '../images/background.jpg', __FILE__ ) ); ?>" target="_blank"><?php esc_html_e( 'here', 'send-pdf-for-contact-form-7' ); ?></a></small><br />
 							<div style="margin-top:0.8em;">                           
 								<div><?php esc_html_e( 'Display background on each page?', 'send-pdf-for-contact-form-7' ); ?>
 									<div class="switch-field-mini">
@@ -1646,25 +1590,13 @@ jQuery(document).ready(function() {
 							</div>
 						</td>
 						<td style="text-align:center;">
-							<div style="border:1px solid #CCCCCC;height:500px;padding:5px;
-							<?php
-							if ( isset( $meta_values['image_background'] ) && ! empty( $meta_values['image_background'] ) ) {
-								echo 'background: no-repeat url(' . esc_url( $meta_values['image_background'] ); }
-							?>
-							);background-size: cover;">
-								<div style="text-align:
-								<?php
-								if ( isset( $meta_values['image-alignment'] ) ) {
-									echo esc_html( $meta_values['image-alignment'] ); }
-								?>
-								;margin-top:
-			<?php
-			if ( isset( $meta_values['margin_header'] ) && $meta_values['margin_header'] != '' ) {
+							<div style="border:1px solid #CCCCCC;height:500px;padding:5px;<?php if ( isset( $meta_values['image_background'] ) && ! empty( $meta_values['image_background'] ) ) {
+								echo 'background: no-repeat url(' . esc_url( $meta_values['image_background'] ); } ?>);background-size: cover;">
+								<div style="text-align:<?php if ( isset( $meta_values['image-alignment'] ) ) {
+									echo esc_html( $meta_values['image-alignment'] ); } ?>;margin-top:<?php if ( isset( $meta_values['margin_header'] ) && $meta_values['margin_header'] != '' ) {
 									echo esc_html( $meta_values['margin_header'] );
 			} else {
-				echo esc_html( $marginHeader ); }
-			?>
-px;">
+				echo esc_html( $marginHeader ); } ?>px;">
 			<?php
 			if ( isset( $meta_values['image'] ) && ! empty( $meta_values['image'] ) && file_exists( str_replace( $upload_baseurl, $upload_basedir, $meta_values['image'] ) ) ) {
 				echo '<img src="' . esc_url( $meta_values['image'] ) . '" width="150">'; }
@@ -1713,12 +1645,8 @@ px;">
 					</tr>
 					<tr>
 						<td colspan="2">
-							<textarea name="wp_cf7pdf_settings[custom_css]" id="wp_cf7pdf_pdf_css" cols=70 rows=24 class="widefat textarea"style="height:250px;">
-							<?php
-							if ( isset( $meta_values['custom_css'] ) ) {
-								echo esc_textarea( $meta_values['custom_css'] ); }
-							?>
-							</textarea>
+							<textarea name="wp_cf7pdf_settings[custom_css]" id="wp_cf7pdf_pdf_css" cols=70 rows=24 class="widefat textarea"style="height:250px;"><?php if ( isset( $meta_values['custom_css'] ) ) {
+								echo esc_textarea( $meta_values['custom_css'] ); } ?></textarea>
 						</td>
 					</tr>
 					<tr>
@@ -1745,12 +1673,8 @@ px;">
 								<li><strong>{DATE j-m-Y}</strong> <?php esc_html_e( 'will be replaced by the current date. j-m-Y can be replaced by any of the valid formats used in the php', 'send-pdf-for-contact-form-7' ); ?> <a href="http://www.php.net/manual/en/function.date.php" target="_blank">date()</a> <?php esc_html_e( 'function.', 'send-pdf-for-contact-form-7' ); ?></li>
 								<li><strong>[reference]</strong>, <strong>[date]</strong>, <strong>[time]</strong> <?php esc_html_e( 'tags works also.', 'send-pdf-for-contact-form-7' ); ?></li>
 							</ul>
-							<textarea id="cf7pdf_html_footer" name="wp_cf7pdf_settings[footer_generate_pdf]" rows="15" cols="80%">
-							<?php
-							if ( isset( $meta_values['footer_generate_pdf'] ) ) {
-								echo esc_textarea( $meta_values['footer_generate_pdf'] ); }
-							?>
-							</textarea>
+							<textarea id="cf7pdf_html_footer" name="wp_cf7pdf_settings[footer_generate_pdf]" rows="15" cols="80%"><?php if ( isset( $meta_values['footer_generate_pdf'] ) ) {
+								echo esc_textarea( $meta_values['footer_generate_pdf'] ); } ?></textarea>
 						</td>
 					</tr>
 				</tbody>
@@ -1877,25 +1801,17 @@ px;">
 									}
 									?>
 								</select>
-								<input type="text" name="wp_cf7pdf_settings[pdf-fontsize]" class="wpcf7-form-field" size="2" value="
-								<?php
-								if ( isset( $meta_values['pdf-fontsize'] ) && is_numeric( $meta_values['pdf-fontsize'] ) ) {
+								<input type="text" name="wp_cf7pdf_settings[pdf-fontsize]" class="wpcf7-form-field" size="2" value="<?php if ( isset( $meta_values['pdf-fontsize'] ) && is_numeric( $meta_values['pdf-fontsize'] ) ) {
 									echo esc_html( $meta_values['pdf-fontsize'] );
 								} else {
-									echo esc_html( $fontsizePdf ); }
-								?>
-																																	">
+									echo esc_html( $fontsizePdf ); } ?>">
 							</td>
 						</tr>
 						<tr>
 							<td><?php esc_html_e( 'Add a CSS file', 'send-pdf-for-contact-form-7' ); ?><br /><p><a href="<?php echo esc_url( plugins_url( '../css/mpdf-style-A4.css', __FILE__ ) ); ?>" target="_blank"><small><i><?php esc_html_e( 'Download a example A4 page here', 'send-pdf-for-contact-form-7' ); ?></i></small></a></p></td>
 							<td>
-								<input size="60%" class="wpcf7-form-field" name="wp_cf7pdf_settings[stylesheet]" value="
-								<?php
-								if ( isset( $meta_values['stylesheet'] ) ) {
-									echo esc_url( $meta_values['stylesheet'] ); }
-								?>
-									" type="text" /><br />
+								<input size="60%" class="wpcf7-form-field" name="wp_cf7pdf_settings[stylesheet]" value="<?php if ( isset( $meta_values['stylesheet'] ) ) {
+									echo esc_url( $meta_values['stylesheet'] ); } ?>" type="text" /><br />
 							</td>
 						</tr>
 
@@ -1904,36 +1820,20 @@ px;">
 									<?php esc_html_e( 'Global Margin PDF', 'send-pdf-for-contact-form-7' ); ?><br /><p></p>
 							</td>
 							<td>
-									<?php esc_html_e( 'Margin Header', 'send-pdf-for-contact-form-7' ); ?> <input type="text" size="4" class="wpcf7-form-field" name="wp_cf7pdf_settings[margin_header]" value="
-									<?php
-									if ( isset( $meta_values['margin_header'] ) && $meta_values['margin_header'] != '' ) {
+									<?php esc_html_e( 'Margin Header', 'send-pdf-for-contact-form-7' ); ?> <input type="text" size="4" class="wpcf7-form-field" name="wp_cf7pdf_settings[margin_header]" value="<?php if ( isset( $meta_values['margin_header'] ) && $meta_values['margin_header'] != '' ) {
 										echo esc_html( $meta_values['margin_header'] );
 									} else {
-										echo esc_html( $marginHeader ); }
-									?>
-									" /> <?php esc_html_e( 'Margin Top Header', 'send-pdf-for-contact-form-7' ); ?> <input type="text" class="wpcf7-form-field" size="4" name="wp_cf7pdf_settings[margin_top]" value="
-									<?php
-									if ( isset( $meta_values['margin_top'] ) && $meta_values['margin_top'] != '' ) {
+										echo esc_html( $marginHeader ); } ?>" /> <?php esc_html_e( 'Margin Top Header', 'send-pdf-for-contact-form-7' ); ?> <input type="text" class="wpcf7-form-field" size="4" name="wp_cf7pdf_settings[margin_top]" value="<?php if ( isset( $meta_values['margin_top'] ) && $meta_values['margin_top'] != '' ) {
 										echo esc_html( $meta_values['margin_top'] );
 									} else {
-										echo esc_html( $marginTop ); }
-									?>
-	" /><br /><br />
-									<?php esc_html_e( 'Margin Left', 'send-pdf-for-contact-form-7' ); ?> <input type="text" size="4" class="wpcf7-form-field" name="wp_cf7pdf_settings[margin_left]" value="
-									<?php
-									if ( isset( $meta_values['margin_left'] ) && $meta_values['margin_left'] != '' ) {
+										echo esc_html( $marginTop ); } ?>" /><br /><br />
+									<?php esc_html_e( 'Margin Left', 'send-pdf-for-contact-form-7' ); ?> <input type="text" size="4" class="wpcf7-form-field" name="wp_cf7pdf_settings[margin_left]" value="<?php if ( isset( $meta_values['margin_left'] ) && $meta_values['margin_left'] != '' ) {
 										echo esc_html( $meta_values['margin_left'] );
 									} else {
-										echo esc_html( $marginLeft ); }
-									?>
-									" /> <?php esc_html_e( 'Margin Right', 'send-pdf-for-contact-form-7' ); ?> <input type="text" class="wpcf7-form-field" size="4" name="wp_cf7pdf_settings[margin_right]" value="
-									<?php
-									if ( isset( $meta_values['margin_right'] ) && $meta_values['margin_right'] != '' ) {
+										echo esc_html( $marginLeft ); } ?>" /> <?php esc_html_e( 'Margin Right', 'send-pdf-for-contact-form-7' ); ?> <input type="text" class="wpcf7-form-field" size="4" name="wp_cf7pdf_settings[margin_right]" value="<?php if ( isset( $meta_values['margin_right'] ) && $meta_values['margin_right'] != '' ) {
 										echo esc_html( $meta_values['margin_right'] );
 									} else {
-										echo esc_html( $marginRight ); }
-									?>
-	" /><br /><br />
+										echo esc_html( $marginRight ); } ?>" /><br /><br />
 									<?php esc_html_e( 'Margin Header Auto', 'send-pdf-for-contact-form-7' ); ?> <select name="wp_cf7pdf_settings[margin_auto_header]" class="wpcf7-form-field">
 									<option value="pad" 
 									<?php
@@ -2071,12 +1971,8 @@ px;">
 											<span class="mailtag code used" onclick="jQuery(this).selectText()" style="cursor: pointer;"><strong>[ID]</strong></span><br /><i><?php esc_html_e( '[ID] is a simple tag that comes from the database ID if you have allowed registration in the options.', 'send-pdf-for-contact-form-7' ); ?></i><br /><br />
 											<span class="mailtag code used" onclick="jQuery(this).selectText()" style="cursor: pointer;"><strong>[avatar]</strong></span><br /><i><?php esc_html_e( '[avatar] is a simple mail-tag for the user Avatar URL.', 'send-pdf-for-contact-form-7' ); ?></i>
 											<br /><br />
-											<i><?php echo esc_html__( 'Enter here your Shortcodes', 'send-pdf-for-contact-form-7' ); ?></i><br /><small><?php esc_html_e( 'It will then be necessary to put them in the PDF layout. Test with this shortcode: [wpcf7pdf_test]', 'send-pdf-for-contact-form-7' ); ?></small><br /><input type="text" class="wpcf7-form-field" name="wp_cf7pdf_settings[shotcodes_tags]" size="80%" value="
-											<?php
-											if ( isset( $meta_values['shotcodes_tags'] ) ) {
-												echo esc_html( $meta_values['shotcodes_tags'] ); }
-											?>
-												" />
+											<i><?php echo esc_html__( 'Enter here your Shortcodes', 'send-pdf-for-contact-form-7' ); ?></i><br /><small><?php esc_html_e( 'It will then be necessary to put them in the PDF layout. Test with this shortcode: [wpcf7pdf_test]', 'send-pdf-for-contact-form-7' ); ?></small><br /><input type="text" class="wpcf7-form-field" name="wp_cf7pdf_settings[shotcodes_tags]" size="80%" value="<?php if ( isset( $meta_values['shotcodes_tags'] ) ) {
+												echo esc_html( $meta_values['shotcodes_tags'] ); } ?>" />
 										</td>
 									
 									</tr>
@@ -2150,14 +2046,10 @@ px;">
 					</tr>
 					<tr>
 						<td colspan="2">                            
-							<textarea name="wp_cf7pdf_settings[generate_pdf]" id="wp_cf7pdf_pdf" cols=70 rows=24 class="widefat textarea"style="height:250px;">
-							<?php
-							if ( empty( $meta_values['generate_pdf'] ) ) {
+							<textarea name="wp_cf7pdf_settings[generate_pdf]" id="wp_cf7pdf_pdf" cols=70 rows=24 class="widefat textarea"style="height:250px;"><?php if ( empty( $meta_values['generate_pdf'] ) ) {
 								echo esc_textarea( $messagePdf );
 							} else {
-								echo esc_textarea( $meta_values['generate_pdf'] ); }
-							?>
-																																								</textarea>
+								echo esc_textarea( $meta_values['generate_pdf'] ); } ?></textarea>
 						</td>
 					</tr>
 
@@ -2194,23 +2086,15 @@ px;">
 					<tr>
 						<td colspan="2">                           
 							<i><?php echo esc_html__( 'Enter here the PDF name.', 'send-pdf-for-contact-form-7' ); ?></i><br />
-							<input type="text" class="wpcf7-form-field" value="
-								<?php
-								if ( isset( $meta_values[ 'nameaddpdf' . $i ] ) ) {
-									echo esc_html( $meta_values[ 'nameaddpdf' . $i ] ); }
-								?>
-								" name="wp_cf7pdf_settings[nameaddpdf<?php echo esc_html( $i ); ?>]" ><span style="font-weight: bold;color: #CC0000;padding: 1.2em;">
+							<input type="text" class="wpcf7-form-field" value="<?php if ( isset( $meta_values[ 'nameaddpdf' . $i ] ) ) {
+									echo esc_html( $meta_values[ 'nameaddpdf' . $i ] ); } ?>" name="wp_cf7pdf_settings[nameaddpdf<?php echo esc_html( $i ); ?>]" ><span style="font-weight: bold;color: #CC0000;padding: 1.2em;">
 								<?php
 								if ( isset( $meta_values[ 'nameaddpdf' . $i ] ) && $sameName[ sanitize_title( $meta_values[ 'nameaddpdf' . $i . '' ] ) ] > 1 ) {
 									esc_html_e( 'Error: this file name already exists!', 'send-pdf-for-contact-form-7' ); }
 								?>
 								</span><br /><br />                                                 
-							<textarea name="wp_cf7pdf_settings[content_addpdf_<?php echo esc_html( $i ); ?>]" id="wp_cf7pdf_pdf_<?php echo esc_html( $i ); ?>" cols=70 rows=24 class="widefat textarea"style="height:250px;">
-								<?php
-								if ( isset( $meta_values[ 'content_addpdf_' . $i . '' ] ) && ! empty( $meta_values[ 'content_addpdf_' . $i . '' ] ) ) {
-									echo esc_textarea( $meta_values[ 'content_addpdf_' . $i . '' ] ); }
-								?>
-								</textarea><br />
+							<textarea name="wp_cf7pdf_settings[content_addpdf_<?php echo esc_html( $i ); ?>]" id="wp_cf7pdf_pdf_<?php echo esc_html( $i ); ?>" cols=70 rows=24 class="widefat textarea"style="height:250px;"><?php if ( isset( $meta_values[ 'content_addpdf_' . $i . '' ] ) && ! empty( $meta_values[ 'content_addpdf_' . $i . '' ] ) ) {
+									echo esc_textarea( $meta_values[ 'content_addpdf_' . $i . '' ] ); } ?></textarea><br />
 							
 						</td>
 					</tr>
@@ -2260,12 +2144,8 @@ px;">
 							?>
 								/></td>
 							<td class="name column-name"><input type="text" value="reference" size="50" disabled /></td>
-							<td class="slug column-slug"><input type="text" class="wpcf7-form-field" value="
-							<?php
-							if ( isset( $meta_tagsname ) && isset( $meta_tagsname['reference'] ) ) {
-								echo esc_html( $meta_tagsname['reference'] ); }
-							?>
-								" size="50" name="wp_cf7pdf_custom_tags_name[reference]" /></td>
+							<td class="slug column-slug"><input type="text" class="wpcf7-form-field" value="<?php if ( isset( $meta_tagsname ) && isset( $meta_tagsname['reference'] ) ) {
+								echo esc_html( $meta_tagsname['reference'] ); } ?>" size="50" name="wp_cf7pdf_custom_tags_name[reference]" /></td>
 						</tr>
 						<tr scope="row" class="check-column">
 							<td class="name column-name" style="text-align:center;"><input type="checkbox" class="wpcf7-form-field" name="wp_cf7pdf_custom_tags_name['hidden-date']" value="1" 
@@ -2275,12 +2155,8 @@ px;">
 							?>
 								/></td>
 							<td class="name column-name"><input type="text" value="date" size="50" disabled /></td>
-							<td class="slug column-slug"><input type="text" class="wpcf7-form-field" value="
-							<?php
-							if ( isset( $meta_tagsname ) && isset( $meta_tagsname['date'] ) ) {
-								echo esc_html( $meta_tagsname['date'] ); }
-							?>
-								" size="50" name="wp_cf7pdf_custom_tags_name[date]" /></td>
+							<td class="slug column-slug"><input type="text" class="wpcf7-form-field" value="<?php if ( isset( $meta_tagsname ) && isset( $meta_tagsname['date'] ) ) {
+								echo esc_html( $meta_tagsname['date'] ); } ?>" size="50" name="wp_cf7pdf_custom_tags_name[date]" /></td>
 						</tr>
 							<?php
 							foreach ( $contact_tag as $sh_tag ) {
@@ -2296,12 +2172,8 @@ px;">
 									?>
 								/></td>
 							<td class="name column-name"><input type="text" value="<?php echo esc_html( $sh_tag['name'] ); ?>" size="50" disabled /></td>
-							<td class="slug column-slug"><input type="text" class="wpcf7-form-field" value="
-									<?php
-									if ( isset( $meta_tagsname ) && isset( $meta_tagsname[ $sh_tag['name'] ] ) ) {
-										echo esc_html( $meta_tagsname[ $sh_tag['name'] ] ); }
-									?>
-								" size="50" name="wp_cf7pdf_custom_tags_name[<?php echo esc_html( stripslashes( $sh_tag['name'] ) ); ?>]" /></td>
+							<td class="slug column-slug"><input type="text" class="wpcf7-form-field" value="<?php if ( isset( $meta_tagsname ) && isset( $meta_tagsname[ $sh_tag['name'] ] ) ) {
+										echo esc_html( $meta_tagsname[ $sh_tag['name'] ] ); } ?>" size="50" name="wp_cf7pdf_custom_tags_name[<?php echo esc_html( stripslashes( $sh_tag['name'] ) ); ?>]" /></td>
 						</tr>
 									<?php
 								}
