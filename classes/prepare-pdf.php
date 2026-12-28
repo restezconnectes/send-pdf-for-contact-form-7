@@ -477,7 +477,24 @@ class WPCF7PDF_prepare extends cf7_sendpdf {
 	 */
 	private static function wpcf7pdf_input_size( $value ) {
 		$size = 2 * mb_strwidth( $value, 'UTF-8' ) + (int) preg_match_all( '/\p{Lu}/u', $value ) + 2;
-		return min( 150, max( 20, $size ) );
+		return max( 20, $size );
+	}
+
+	/**
+	 * Champ texte ou e-mail du PDF. Une case tient sur une seule ligne et mPDF coupe ce qui dépasse : une valeur
+	 * trop longue est affichée en texte normal, qui passe à la ligne.
+	 *
+	 * @param string $type  "text" ou "email".
+	 * @param string $name  Nom du champ CF7.
+	 * @param string $value Valeur saisie.
+	 * @return string
+	 */
+	private static function wpcf7pdf_input_field( $type, $name, $value ) {
+		$size = self::wpcf7pdf_input_size( $value );
+		if ( $size > 150 ) {
+			return esc_html( $value );
+		}
+		return '<input type="' . $type . '" size="' . $size . '" style="max-width:100%;" name="' . $name . '" value="' . esc_html( $value ) . '" />';
 	}
 
 	public static function tags_parser( $id, $nameOfPdf, $referenceOfPdf, $contentPdf, $mailcontent = 0, $preview = 0 ) {
@@ -697,7 +714,7 @@ class WPCF7PDF_prepare extends cf7_sendpdf {
 				if ( ( isset( $meta_values['empty_input'] ) && $meta_values['empty_input'] == 'true' ) && $valueTag == '' ) {
 					$contentPdf = str_replace( esc_html( $name_tags[0] ), '', $contentPdf );
 				} elseif ( isset( $meta_values['data_textarea'] ) && $meta_values['data_textarea'] == 'true' ) {
-						$contentPdf = str_replace( esc_html( $name_tags[0] ), '<input type="email" size="' . self::wpcf7pdf_input_size( $valueTag ) . '" style="max-width:100%;" name="' . $name_tags[1] . '" value="' . esc_html( $valueTag ) . '" />', $contentPdf );
+						$contentPdf = str_replace( esc_html( $name_tags[0] ), self::wpcf7pdf_input_field( 'email', $name_tags[1], $valueTag ), $contentPdf );
 				} else {
 					$contentPdf = str_replace( esc_html( $name_tags[0] ), esc_html( $valueTag ), $contentPdf );
 				}
@@ -794,7 +811,7 @@ class WPCF7PDF_prepare extends cf7_sendpdf {
 				if ( ( isset( $meta_values['empty_input'] ) && $meta_values['empty_input'] == 'true' ) && $valueTag == '' ) {
 					$contentPdf = str_replace( esc_html( $name_tags[0] ), '', $contentPdf );
 				} elseif ( isset( $meta_values['data_textarea'] ) && $meta_values['data_textarea'] == 'true' ) {
-						$contentPdf = str_replace( esc_html( $name_tags[0] ), '<input type="text" size="' . self::wpcf7pdf_input_size( $valueTag ) . '" style="max-width:100%;" name="' . $name_tags[1] . '" value="' . esc_html( $valueTag ) . '">', $contentPdf );
+						$contentPdf = str_replace( esc_html( $name_tags[0] ), self::wpcf7pdf_input_field( 'text', $name_tags[1], $valueTag ), $contentPdf );
 				} else {
 					$contentPdf = str_replace( esc_html( $name_tags[0] ), esc_html( $valueTag ), $contentPdf );
 				}
