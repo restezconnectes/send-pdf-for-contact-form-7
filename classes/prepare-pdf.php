@@ -451,21 +451,38 @@ class WPCF7PDF_prepare extends cf7_sendpdf {
 	}
 
 	/**
-	 * Valeurs proposées par un champ radio. Un même nom peut être réparti sur plusieurs balises
-	 * [radio nom "..."] du formulaire (un bouton par ligne d'un tableau, par exemple).
+	 * Valeurs proposées par un champ radio ou une case à cocher. Un même nom peut être réparti sur plusieurs
+	 * balises du formulaire (un bouton ou une case par ligne d'un tableau, par exemple).
 	 *
 	 * @param array  $contact_tag Balises du formulaire.
 	 * @param string $name        Nom du champ CF7.
+	 * @param string $basetype    "radio" ou "checkbox".
 	 * @return array
 	 */
-	private static function wpcf7pdf_radio_values( $contact_tag, $name ) {
+	private static function wpcf7pdf_choice_values( $contact_tag, $name, $basetype ) {
 		$values = array();
 		foreach ( $contact_tag as $tag ) {
-			if ( $tag['name'] === $name && $tag['basetype'] === 'radio' ) {
+			if ( $tag['name'] === $name && $tag['basetype'] === $basetype ) {
 				$values = array_merge( $values, array_values( (array) $tag['values'] ) );
 			}
 		}
 		return $values;
+	}
+
+	/**
+	 * Cases cochées par le visiteur. CF7 les conserve dans un tableau : on évite de découper sur les virgules
+	 * la chaîne du mail-tag, une valeur pouvant elle-même en contenir.
+	 *
+	 * @param string $name     Nom du champ CF7.
+	 * @param string $valueTag Valeur du mail-tag, utilisée hors soumission (aperçu).
+	 * @return array
+	 */
+	private static function wpcf7pdf_checked_values( $name, $valueTag ) {
+		$submission = class_exists( 'WPCF7_Submission' ) ? WPCF7_Submission::get_instance() : null;
+		$posted     = $submission ? $submission->get_posted_data( $name ) : null;
+		$values     = null !== $posted ? (array) $posted : explode( ',', $valueTag );
+
+		return array_values( array_filter( array_map( 'trim', $values ), 'strlen' ) );
 	}
 
 	/**
@@ -823,21 +840,20 @@ class WPCF7PDF_prepare extends cf7_sendpdf {
 
 				$valueTag      = wpcf7_mail_replace_tags( esc_html( $name_tags[0] ) );
 				$inputCheckbox = '';
-				$nb            = count( $contact_tag[ $found_key ]['values'] );
+				$checkboxes    = self::wpcf7pdf_choice_values( $contact_tag, $name_tags[1], 'checkbox' );
+				$nb            = count( $checkboxes );
 				$textFreeText  = '';
 
 				// Si un free_text est renseigné, on le remplace dans le PDF
 				if ( in_array( 'free_text', $tagOptions ) && ( self::wpcf7pdf_free_text( $name_tags[1] ) != '' ) ) {
-					// $contentPdf = str_replace('[free_text_'.esc_html($name_tags[1].']'), esc_html(self::wpcf7pdf_free_text($name_tags[1])), $contentPdf);
-					$contentPdf = str_replace( '[' . esc_html( $name_tags[1] . ']' ), esc_html( self::wpcf7pdf_free_text( $name_tags[1] ) ), $contentPdf );
+					$contentPdf = str_replace( '[free_text_' . esc_html( $name_tags[1] . ']' ), esc_html( self::wpcf7pdf_free_text( $name_tags[1] ) ), $contentPdf );
 				}
 
 				// si l'option empty_input est activé, on verifie si le tag est vide
 				if ( ( isset( $meta_values['empty_input'] ) && $meta_values['empty_input'] == 'true' ) ) {
 
 					// Affiche la liste des valeurs retournées par le formulaire
-					// $valueTag est retourné avec les valeurs et entre virgule. On dissocie cela
-					$tabValueTag = array_map( 'trim', explode( ',', $valueTag ) );
+					$tabValueTag = self::wpcf7pdf_checked_values( $name_tags[1], $valueTag );
 					$n           = 1;
 					foreach ( $tabValueTag as $sendValueTag ) {
 
@@ -855,11 +871,14 @@ class WPCF7PDF_prepare extends cf7_sendpdf {
 					}
 				} else {
 
-					$tabValueTag = array_map( 'trim', explode( ',', $valueTag ) );
-					$nb          = count( $contact_tag[ $found_key ]['values'] );
+					$tabValueTag = self::wpcf7pdf_checked_values( $name_tags[1], $valueTag );
 
 					// Si on affiche les input, checkbox et radio
 					if ( isset( $meta_values['data_input'] ) && $meta_values['data_input'] == 'true' ) {
+
+						// Choix avant le "|" quand le formulaire utilise des pipes (CEO|sales@example.com)
+						$rawValues = function_exists( 'wpcf7_superglobal_post' ) ? (array) wpcf7_superglobal_post( $name_tags[1], array() ) : array();
+						$checked   = array_map( 'sanitize_text_field', array_merge( $tabValueTag, $rawValues ) );
 
 						$i = 0;
 
@@ -881,11 +900,11 @@ class WPCF7PDF_prepare extends cf7_sendpdf {
 							}
 						} else {
 
-							foreach ( $contact_tag[ $found_key ]['values'] as $idCheckbox => $valCheckbox ) {
+							foreach ( $checkboxes as $idCheckbox => $valCheckbox ) {
 
 								$caseChecked = '';
 
-								if ( in_array( sanitize_text_field( $valCheckbox ), $tabValueTag ) ) {
+								if ( in_array( sanitize_text_field( $valCheckbox ), $checked, true ) ) {
 									$caseChecked = 'checked="checked"';
 								}
 
@@ -903,18 +922,9 @@ class WPCF7PDF_prepare extends cf7_sendpdf {
 							}
 						}
 					} else {
-						$i = 0;
-						foreach ( $tabValueTag as $idCheckbox => $valCheckbox ) {
-
-							if ( self::wpcf7pdf_free_text( $name_tags[1] ) != '' ) {
-								$textFreeText  = ' ' . esc_html( self::wpcf7pdf_free_text( $name_tags[1] ) );
-								$inputCheckbox = '' . $tagSeparate . '' . esc_html( $valueTag ) . '' . $tagSeparateAfter . '';
-							}
-							// if( sanitize_text_field($valueTag)===sanitize_text_field($valCheckbox) && (strcmp(sanitize_title($valueTag), sanitize_title($valCheckbox)) === 0 || strcmp(sanitize_title($valueTag), sanitize_title($idCheckbox)) === 1) ) {
-								$inputCheckbox .= '' . $tagSeparate . '' . esc_html( $valCheckbox ) . '' . esc_html( $textFreeText ) . '' . $tagSeparateAfter . '';
-							// }
-							// error_log('valueTag ('.$nb.') : '.sanitize_text_field($valueTag).' - valCheckbox: '.sanitize_text_field($valCheckbox).' - Return : '.strcmp(sanitize_title($valueTag), sanitize_title($valCheckbox)).' - idCheckbox: '.sanitize_text_field($idCheckbox));
-							++$i;
+						// Sinon les valeurs envoyées, comme dans l'e-mail (CF7 y ajoute déjà le texte libre)
+						foreach ( $tabValueTag as $valCheckbox ) {
+							$inputCheckbox .= '' . $tagSeparate . '' . esc_html( $valCheckbox ) . '' . $tagSeparateAfter . '';
 						}
 					}
 				}
@@ -933,7 +943,7 @@ class WPCF7PDF_prepare extends cf7_sendpdf {
 
 				$valueRadioTag = wpcf7_mail_replace_tags( esc_html( $name_tags[0] ) );
 				$inputRadio    = '';
-				$radioValues   = self::wpcf7pdf_radio_values( $contact_tag, $name_tags[1] );
+				$radioValues   = self::wpcf7pdf_choice_values( $contact_tag, $name_tags[1], 'radio' );
 				$nb            = count( $radioValues );
 				$textFreeText  = '';
 
