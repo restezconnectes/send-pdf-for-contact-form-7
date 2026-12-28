@@ -1,5 +1,5 @@
 === Send PDF for Contact Form 7 ===
-Contributors: Florent73
+Contributors: Florent73, alkesh7
 Donate link: https://www.paypal.me/RestezConnectes/
 Tags: contact form 7, pdf, send, attachment, form
 Requires at least: 6.5
